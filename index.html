@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tuition Manager</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", "Nirmala UI", Arial, sans-serif; background: #f4f6fb; color: #222; }
+  header { background: #1f4e79; color: #fff; padding: 12px 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+  header h1 { margin: 0; font-size: 19px; }
+  nav { display: flex; gap: 6px; flex-wrap: wrap; background: #fff; padding: 8px; border-bottom: 1px solid #ddd; position: sticky; top: 0; z-index: 5; }
+  nav button { border: none; background: #e9eef6; padding: 9px 14px; border-radius: 6px; cursor: pointer; font-size: 14px; }
+  nav button.active { background: #1f4e79; color: #fff; }
+  main { padding: 16px; max-width: 1100px; margin: auto; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .card { background: #fff; border-radius: 10px; padding: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .card .num { font-size: 26px; font-weight: 700; color: #1f4e79; }
+  .panel { background: #fff; border-radius: 10px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); margin-bottom: 16px; }
+  .panel h2 { margin: 0 0 12px; font-size: 18px; color: #1f4e79; }
+  form.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; align-items: end; }
+  label { font-size: 13px; color: #555; display: flex; flex-direction: column; gap: 4px; }
+  input, select { padding: 8px; border: 1px solid #bbb; border-radius: 6px; font-size: 14px; font-family: inherit; }
+  .btn { background: #1f4e79; color: #fff; border: none; padding: 9px 14px; border-radius: 6px; cursor: pointer; font-size: 14px; display: inline-block; }
+  .btn.small { padding: 5px 9px; font-size: 12px; }
+  .btn.green { background: #2e7d32; }
+  .btn.red { background: #c62828; }
+  .btn.grey { background: #777; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid #eee; vertical-align: middle; }
+  th { background: #f0f4fa; }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; }
+  .paid { background: #d7f5dc; color: #1b5e20; }
+  .due { background: #ffe0e0; color: #b71c1c; }
+  .muted { color: #888; font-size: 13px; }
+  .video-box iframe { width: 100%; aspect-ratio: 16/9; border: 0; border-radius: 8px; margin-top: 8px; }
+  .class-item { border: 1px solid #e3e8f0; border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+  .row-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .hidden { display: none !important; }
+  .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+  .toolbar select, .toolbar input { min-width: 160px; }
+  .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg,#1f4e79,#4a7fb5); padding: 16px; }
+  .login-box { background: #fff; padding: 26px; border-radius: 12px; width: 100%; max-width: 380px; box-shadow: 0 8px 24px rgba(0,0,0,.2); }
+  .login-box h2 { margin: 0 0 4px; color: #1f4e79; }
+  .login-box form { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
+  .login-box .btn { width: 100%; padding: 11px; }
+  .err { color: #c62828; font-size: 13px; min-height: 18px; }
+  .ftabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .ftab { border: 1px solid #1f4e79; background: #fff; color: #1f4e79; padding: 7px 14px; border-radius: 6px; cursor: pointer; font-size: 14px; }
+  .ftab.active { background: #1f4e79; color: #fff; }
+  .stmt-h { margin: 16px 0 6px; color: #1f4e79; font-size: 16px; }
+  .stmt-total { font-weight: 700; color: #1b5e20; margin-top: 6px; }
+  .stmt-due { font-weight: 700; color: #b71c1c; margin-top: 6px; }
+  .loading { text-align: center; padding: 40px; color: #666; }
+  @media print { header, nav, .btn, .toolbar, .ftabs, .row-actions { display: none !important; } }
+  .panel {overflow-x:auto;} input,select {min-width:0;max-width:100%;} @media(max-width:600px){main{padding:8px} .panel{padding:10px} nav{position:static} table{min-width:420px}}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1f4e79">
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen" class="login-wrap hidden">
+  <div class="login-box">
+    <h2>📚 Tuition Manager</h2>
+    <div class="muted">আপনার User ID ও পাসওয়ার্ড দিয়ে লগইন করুন</div>
+    <form id="loginForm">
+      <label>Email / User ID<input name="username" required autocomplete="username"></label>
+      <label>পাসওয়ার্ড<input type="password" name="password" required autocomplete="current-password"></label>
+      <div class="err" id="loginErr"></div>
+      <button class="btn" type="submit">লগইন</button>
+    </form>
+  </div>
+</div>
+
+<!-- LOADING -->
+<div id="loadingScreen" class="loading">লোড হচ্ছে...</div>
+
+<!-- APP -->
+<div id="appScreen" class="hidden">
+  <header>
+    <h1 id="appTitle">📚 Tuition Manager</h1>
+    <div class="row-actions">
+      <span id="whoLabel" style="font-size:14px"></span>
+      <button class="btn small grey" id="logoutBtn">লগআউট</button>
+    </div>
+  </header>
+
+  <nav id="adminNav" class="hidden">
+    <button data-tab="a-dashboard" class="active">ড্যাশবোর্ড</button>
+    <button data-tab="a-batches">ব্যাচ</button>
+    <button data-tab="a-students">শিক্ষার্থী ও ID</button>
+    <button data-tab="a-fees">ফি</button>
+    <button data-tab="a-classes">ক্লাস ও টাইমটেবিল</button>
+    <button data-tab="a-settings">পাসওয়ার্ড পরিবর্তন</button>
+  </nav>
+
+  <nav id="studentNav" class="hidden">
+    <button data-tab="s-home" class="active">আমার ক্লাস</button>
+    <button data-tab="s-info">আমার তথ্য</button>
+  </nav>
+
+  <main>
+
+  <!-- ADMIN: DASHBOARD -->
+  <section id="tab-a-dashboard">
+    <div class="cards">
+      <div class="card"><div>মোট ব্যাচ</div><div class="num" id="cBatches">0</div></div>
+      <div class="card"><div>মোট শিক্ষার্থী</div><div class="num" id="cStudents">0</div></div>
+      <div class="card"><div>এই মাসের আদায়</div><div class="num" id="cCollected">0</div></div>
+      <div class="card"><div>বকেয়া শিক্ষার্থী</div><div class="num" id="cDue">0</div></div>
+      <div class="card"><div>মোট ক্লাস</div><div class="num" id="cClasses">0</div></div>
+    </div>
+    <div class="panel"><h2>আজকের ক্লাস</h2><div id="todayClasses"></div></div>
+  </section>
+
+  <!-- ADMIN: BATCHES -->
+  <section id="tab-a-batches" class="hidden">
+    <div class="panel">
+      <h2 id="batchFormTitle">নতুন ব্যাচ যোগ করুন</h2>
+      <form id="batchForm" class="grid">
+        <input type="hidden" name="id">
+        <label>ব্যাচের নাম<input name="name" required></label>
+        <label>বিষয়<input name="subject"></label>
+        <label>ক্লাসের দিন
+          <select name="days" multiple size="4" style="min-height:90px">
+            <option>Sat</option><option>Sun</option><option>Mon</option><option>Tue</option>
+            <option>Wed</option><option>Thu</option><option>Fri</option>
+          </select>
+        </label>
+        <label>শুরুর সময়<input type="time" name="start" required></label>
+        <label>শেষের সময়<input type="time" name="end" required></label>
+        <label>মাসিক ফি (টাকা)<input type="number" name="fee" min="0" required></label>
+        <div class="row-actions">
+          <button class="btn" type="submit">সেভ করুন</button>
+          <button class="btn grey" type="button" data-reset="batch">মুছুন</button>
+        </div>
+      </form>
+    </div>
+    <div class="panel">
+      <h2>ব্যাচের তালিকা</h2>
+      <table>
+        <thead><tr><th>নাম</th><th>দিন</th><th>সময়</th><th>ফি</th><th>শিক্ষার্থী</th><th></th></tr></thead>
+        <tbody id="batchTable"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ADMIN: STUDENTS -->
+  <section id="tab-a-students" class="hidden">
+    <div class="panel">
+      <h2 id="studentFormTitle">নতুন শিক্ষার্থী যোগ করুন (ID ও পাসওয়ার্ড সহ)</h2>
+      <form id="studentForm" class="grid">
+        <input type="hidden" name="id">
+        <label>নাম<input name="name" required></label>
+        <label>ফোন<input name="phone"></label>
+        <label>অভিভাবকের ফোন<input name="guardian"></label>
+        <label>ব্যাচ<select name="batchId" required></select></label>
+        <label>ভর্তির তারিখ<input type="date" name="joined"></label>
+        <label>ঠিকানা<input name="address"></label>
+        <label>শিক্ষার্থীর User ID<input name="username" required autocomplete="off"></label>
+        <label>পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)<input name="password" type="password" minlength="6" autocomplete="new-password"></label>
+        <div class="row-actions">
+          <button class="btn" type="submit">সেভ করুন</button>
+          <button class="btn grey" type="button" data-reset="student">মুছুন</button>
+        </div>
+      </form>
+      <p class="muted">এডিট করার সময় পাসওয়ার্ড বদলানো যাবে না। পাসওয়ার্ড পরিবর্তন বা অ্যাকাউন্ট মুছতে Firebase Console ব্যবহার করুন।</p>
+    </div>
+    <div class="panel">
+      <div class="toolbar">
+        <h2 style="margin:0;flex:1">শিক্ষার্থীর তালিকা</h2>
+        <select id="studentFilter"></select>
+        <input id="studentSearch" placeholder="নাম/ফোন/ID খুঁজুন">
+      </div>
+      <table>
+        <thead><tr><th>নাম</th><th>ব্যাচ</th><th>User ID</th><th>ফোন</th><th></th></tr></thead>
+        <tbody id="studentTable"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ADMIN: FEES -->
+  <section id="tab-a-fees" class="hidden">
+    <div class="panel">
+      <div class="toolbar">
+        <h2 style="margin:0;flex:1">ফি ব্যবস্থাপনা</h2>
+        <label style="flex-direction:row;align-items:center;gap:6px">মাস: <input type="month" id="feeMonth"></label>
+        <select id="feeBatchFilter"></select>
+      </div>
+      <div class="ftabs">
+        <button class="ftab active" data-fs="all">সব</button>
+        <button class="ftab" data-fs="due">বকেয়া (Due)</button>
+        <button class="ftab" data-fs="paid">পরিশোধিত (Paid)</button>
+        <button class="ftab" data-fs="statement">স্টেটমেন্ট</button>
+      </div>
+      <div id="feeListWrap">
+        <table>
+          <thead><tr><th>শিক্ষার্থী</th><th>ব্যাচ</th><th>ফি</th><th>অবস্থা</th><th></th></tr></thead>
+          <tbody id="feeTable"></tbody>
+        </table>
+      </div>
+      <div id="feeStatement" class="hidden">
+        <div class="toolbar">
+          <label style="flex-direction:row;align-items:center;gap:6px">থেকে <input type="date" id="stFrom"></label>
+          <label style="flex-direction:row;align-items:center;gap:6px">পর্যন্ত <input type="date" id="stTo"></label>
+          <button class="btn" id="stBtn">দেখুন</button>
+          <button class="btn grey" onclick="window.print()">প্রিন্ট</button>
+        </div>
+        <div id="stBody"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ADMIN: CLASSES -->
+  <section id="tab-a-classes" class="hidden">
+    <div class="panel">
+      <h2 id="classFormTitle">নতুন ক্লাস যোগ করুন ও ব্যাচে অ্যাসাইন করুন</h2>
+      <form id="classForm" class="grid">
+        <input type="hidden" name="id">
+        <label>ক্লাসের শিরোনাম<input name="title" required></label>
+        <label>কোন ব্যাচের জন্য<select name="batchId" required></select></label>
+        <label>তারিখ<input type="date" name="date" required></label>
+        <label>সময়<input type="time" name="time" required></label>
+        <label>YouTube লিংক<input name="link" placeholder="https://youtube.com/watch?v=..."></label>
+        <label>নোট<input name="note"></label>
+        <div class="row-actions">
+          <button class="btn" type="submit">সেভ করুন</button>
+          <button class="btn grey" type="button" data-reset="class">মুছুন</button>
+        </div>
+      </form>
+    </div>
+    <div class="panel">
+      <div class="toolbar">
+        <h2 style="margin:0;flex:1">ক্লাসের সময়সূচি</h2>
+        <select id="classBatchFilter"></select>
+      </div>
+      <div id="classList"></div>
+    </div>
+  </section>
+
+  <!-- ADMIN: PASSWORD -->
+  <section id="tab-a-settings" class="hidden">
+    <div class="panel" style="max-width:420px">
+      <h2>অ্যাডমিন পাসওয়ার্ড পরিবর্তন</h2>
+      <form id="adminPassForm" class="grid" style="grid-template-columns:1fr">
+        <label>নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)<input name="password" type="password" minlength="6" required></label>
+        <div class="err" id="adminPassMsg"></div>
+        <button class="btn" type="submit">আপডেট করুন</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- STUDENT -->
+  <section id="tab-s-home" class="hidden">
+    <div class="panel"><h2>আমার ব্যাচ</h2><div id="sBatchInfo"></div></div>
+    <div class="panel"><h2>আমার ক্লাসসমূহ</h2><div id="sClassList"></div></div>
+  </section>
+  <section id="tab-s-info" class="hidden">
+    <div class="panel"><h2>আমার তথ্য</h2><div id="sInfo"></div></div>
+  </section>
+
+  </main>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, createUserWithEmailAndPassword, updatePassword }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getFirestore, collection, doc, getDoc, setDoc, deleteDoc, onSnapshot, writeBatch, query, where }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+// ===== 1. Firebase Console থেকে পাওয়া config এখানে বসান =====
+const firebaseConfig = {
+  apiKey: "AIzaSyCLDinRIEzfnbFeXp6aJL7zzhnzdHuYJ14",
+  authDomain: "tuition-app-91b7b.firebaseapp.com",
+  projectId: "tuition-app-91b7b",
+  storageBucket: "tuition-app-91b7b.firebasestorage.app",
+  messagingSenderId: "251427186664",
+  appId: "1:251427186664:web:d41533ffc9c65ea9f4a65d"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const fs = getFirestore(app);
+// নতুন শিক্ষার্থী তৈরি করার সময় অ্যাডমিন লগইন যেন না হারায়, তাই আলাদা app
+const secondaryApp = initializeApp(firebaseConfig, "secondary");
+const secondaryAuth = getAuth(secondaryApp);
+
+const EMAIL_DOMAIN = "tuition.app";
+let db = { batches: [], students: [], payments: [], classes: [] };
+let profile = null;
+let user = null;
+let unsubs = [];
+
+// ===== Helpers =====
+const $ = id => document.getElementById(id);
+function uid() { return doc(collection(fs, "_")).id; }
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function todayISO() { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); }
+function currentMonth() { return todayISO().slice(0, 7); }
+function batchName(id) { const b = db.batches.find(x => x.id === id); return b ? b.name : "—"; }
+function fmtTime(t) {
+  if (!t) return "";
+  const [h, m] = t.split(":").map(Number);
+  return ((h % 12) || 12) + ":" + String(m).padStart(2,"0") + (h >= 12 ? " PM" : " AM");
+}
+function sortedClasses(list) { return list.slice().sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)); }
+function isPaid(sid, month) { return db.payments.some(p => p.studentId === sid && p.month === month); }
+function youtubeId(url) {
+  const m = (url || "").match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([A-Za-z0-9_-]{11})/);
+  return m ? m[1] : null;
+}
+function videoHTML(link) {
+  if (!link) return `<div class="muted">ভিডিও লিংক এখনও দেওয়া হয়নি</div>`;
+  const vid = youtubeId(link);
+  if (!vid) return `<div class="muted">সঠিক YouTube ভিডিও লিংক দিন</div>`;
+  return `<a class="btn" style="text-decoration:none" href="https://www.youtube.com/watch?v=${vid}" target="_blank" rel="noopener noreferrer">▶ ক্লাস দেখুন</a>`;
+}
+function emailFor(id) { return id.includes("@") ? id : `${id}@${EMAIL_DOMAIN}`; }
+function errMsg(e) {
+  const c = e.code || "";
+  if (c.includes("invalid-credential") || c.includes("wrong-password") || c.includes("user-not-found")) return "ID বা পাসওয়ার্ড ভুল";
+  if (c.includes("email-already-in-use")) return "এই User ID আগে থেকেই ব্যবহৃত";
+  if (c.includes("weak-password")) return "পাসওয়ার্ড কমপক্ষে ৬ অক্ষর হতে হবে";
+  if (c.includes("permission-denied")) return "অনুমতি নেই (Firestore rules চেক করুন)";
+  return e.message || "সমস্যা হয়েছে";
+}
+
+// ===== Login / session =====
+$("loginForm").onsubmit = async e => {
+  e.preventDefault();
+  $("loginErr").textContent = "";
+  try {
+    await signInWithEmailAndPassword(auth, emailFor(e.target.username.value.trim()), e.target.password.value);
+    e.target.reset();
+  } catch (err) { $("loginErr").textContent = errMsg(err); }
+};
+$("logoutBtn").onclick = () => signOut(auth);
+
+onAuthStateChanged(auth, async u => {
+  user = u;
+  profile = null; db = { batches: [], students: [], payments: [], classes: [] };
+  $("appScreen").classList.add("hidden");
+  $("loginScreen").classList.add("hidden");
+  $("loadingScreen").classList.remove("hidden");
+  unsubs.forEach(f => f()); unsubs = [];
+  if (!u) { showLogin(); return; }
+  try {
+  const snap = await getDoc(doc(fs, "users", u.uid));
+  if (auth.currentUser?.uid !== u.uid) return;
+  if (!snap.exists()) {
+    alert("এই অ্যাকাউন্টের অনুমতি সেট করা হয়নি। অ্যাডমিনের সাথে যোগাযোগ করুন।");
+    await signOut(auth); return;
+  }
+  profile = snap.data();
+  if (!["admin", "student"].includes(profile.role)) { await signOut(auth); return; }
+  showApp();
+  listen();
+  } catch (err) { alert(errMsg(err)); await signOut(auth); }
+});
+
+function showLogin() {
+  $("loadingScreen").classList.add("hidden");
+  $("appScreen").classList.add("hidden");
+  $("loginScreen").classList.remove("hidden");
+}
+function showApp() {
+  $("loadingScreen").classList.add("hidden");
+  $("loginScreen").classList.add("hidden");
+  $("appScreen").classList.remove("hidden");
+  const isAdmin = profile.role === "admin";
+  $("adminNav").classList.toggle("hidden", !isAdmin);
+  $("studentNav").classList.toggle("hidden", isAdmin);
+  $("appTitle").textContent = isAdmin ? "📚 Tuition Manager — Admin" : "📚 আমার ক্লাস";
+  $("whoLabel").textContent = isAdmin ? "Admin" : "শিক্ষার্থী";
+  showTab(isAdmin ? "a-dashboard" : "s-home");
+}
+
+function listen() {
+  const sessionUid = user.uid;
+  const fail = e => { if (auth.currentUser?.uid === sessionUid) { alert(errMsg(e)); signOut(auth); } };
+  const map = (ref, key) => onSnapshot(ref, snap => {
+    if (auth.currentUser?.uid !== sessionUid) return;
+    db[key] = snap.docs.map(d => ({ ...d.data(), id: d.id })); renderAll();
+  }, fail);
+  if (profile.role === "admin") {
+    for (const key of ["batches","students","payments","classes"]) unsubs.push(map(collection(fs,key),key));
+  } else {
+    unsubs.push(onSnapshot(doc(fs,"students",sessionUid), snap => {
+      db.students = snap.exists() ? [{...snap.data(),id:snap.id}] : []; renderAll();
+    },fail));
+    unsubs.push(map(query(collection(fs,"payments"),where("studentId","==",sessionUid)),"payments"));
+    let batchUnsubs = [];
+    unsubs.push(() => batchUnsubs.forEach(f=>f()));
+    unsubs.push(onSnapshot(doc(fs,"users",sessionUid), snap => {
+      batchUnsubs.forEach(f=>f()); batchUnsubs=[];
+      if (!snap.exists() || snap.data().role !== "student") { signOut(auth); return; }
+      profile = snap.data(); db.batches=[]; db.classes=[]; renderAll();
+      const bid=profile.batchId;
+      if (!bid) return;
+      batchUnsubs.push(onSnapshot(doc(fs,"batches",bid), d=>{db.batches=d.exists()?[{...d.data(),id:d.id}]:[];renderAll();},fail));
+      batchUnsubs.push(map(query(collection(fs,"classes"),where("batchId","==",bid)),"classes"));
+    },fail));
+  }
+}
+
+// ===== Tabs =====
+function showTab(name) {
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+  document.querySelectorAll("main section").forEach(s => s.classList.add("hidden"));
+  $("tab-" + name).classList.remove("hidden");
+}
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+
+function resetForm(form, titleId, title) { form.reset(); if (form === $("studentForm")) { form.username.readOnly=false; form.password.required=true; } form.elements.namedItem("id").value = ""; $(titleId).textContent = title; }
+const STUDENT_TITLE = "নতুন শিক্ষার্থী যোগ করুন (ID ও পাসওয়ার্ড সহ)";
+const BATCH_TITLE = "নতুন ব্যাচ যোগ করুন";
+const CLASS_TITLE = "নতুন ক্লাস যোগ করুন ও ব্যাচে অ্যাসাইন করুন";
+document.querySelectorAll("[data-reset]").forEach(b => b.onclick = () => {
+  const k = b.dataset.reset;
+  if (k === "batch") resetForm($("batchForm"), "batchFormTitle", BATCH_TITLE);
+  if (k === "student") resetForm($("studentForm"), "studentFormTitle", STUDENT_TITLE);
+  if (k === "class") resetForm($("classForm"), "classFormTitle", CLASS_TITLE);
+});
+
+// ===== Batches =====
+const batchForm = $("batchForm");
+batchForm.onsubmit = async e => {
+  e.preventDefault();
+  const f = new FormData(batchForm);
+  const id = f.get("id") || uid();
+  await setDoc(doc(fs, "batches", id), {
+    name: f.get("name"), subject: f.get("subject"),
+    days: [...batchForm.days.selectedOptions].map(o => o.value),
+    start: f.get("start"), end: f.get("end"), fee: Number(f.get("fee"))
+  });
+  resetForm(batchForm, "batchFormTitle", BATCH_TITLE);
+};
+window.editBatch = id => {
+  const b = db.batches.find(x => x.id === id);
+  batchForm.elements.namedItem("id").value = b.id; batchForm.name.value = b.name; batchForm.subject.value = b.subject || "";
+  [...batchForm.days.options].forEach(o => o.selected = (b.days || []).includes(o.value));
+  batchForm.start.value = b.start; batchForm.end.value = b.end; batchForm.fee.value = b.fee;
+  $("batchFormTitle").textContent = "ব্যাচ সম্পাদনা";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+};
+window.deleteBatch = async id => {
+  if (db.students.some(s=>s.batchId===id)) { alert("আগে শিক্ষার্থীদের অন্য ব্যাচে সরান।"); return; }
+  if (!confirm("এই ব্যাচ মুছবেন? এর ক্লাসগুলোও মুছে যাবে।")) return;
+  const w = writeBatch(fs);
+  w.delete(doc(fs, "batches", id));
+  db.classes.filter(c => c.batchId === id).forEach(c => w.delete(doc(fs, "classes", c.id)));
+  await w.commit();
+};
+function renderBatches() {
+  $("batchTable").innerHTML = db.batches.map(b => `
+    <tr><td><b>${esc(b.name)}</b><div class="muted">${esc(b.subject)}</div></td>
+    <td>${esc((b.days || []).join(", "))}</td>
+    <td>${fmtTime(b.start)} – ${fmtTime(b.end)}</td>
+    <td>₹${b.fee}</td>
+    <td>${db.students.filter(s => s.batchId === b.id).length}</td>
+    <td class="row-actions">
+      <button class="btn small" onclick="editBatch('${b.id}')">এডিট</button>
+      <button class="btn small red" onclick="deleteBatch('${b.id}')">মুছুন</button>
+    </td></tr>`).join("") || `<tr><td colspan="6" class="muted">কোনো ব্যাচ নেই</td></tr>`;
+}
+
+// ===== Students =====
+const studentForm = $("studentForm");
+studentForm.onsubmit = async e => {
+  e.preventDefault();
+  const f = new FormData(studentForm);
+  const username = f.get("username").trim();
+  const info = {
+    name: f.get("name"), phone: f.get("phone"), guardian: f.get("guardian"),
+    batchId: f.get("batchId"), joined: f.get("joined"), address: f.get("address"), username
+  };
+  try {
+    if (f.get("id")) {
+      // এডিট: শুধু তথ্য আপডেট
+      const w = writeBatch(fs);
+      w.set(doc(fs, "students", f.get("id")), info, { merge: true });
+      w.set(doc(fs, "users", f.get("id")), { username, batchId: info.batchId }, { merge: true });
+      await w.commit();
+    } else {
+      // নতুন: Firebase Auth-এ অ্যাকাউন্ট তৈরি (অ্যাডমিন লগআউট হবে না)
+      const cred = await createUserWithEmailAndPassword(secondaryAuth, emailFor(username), f.get("password"));
+      const sid = cred.user.uid;
+      const w = writeBatch(fs);
+      w.set(doc(fs, "students", sid), info);
+      w.set(doc(fs, "users", sid), { role: "student", studentId: sid, username, batchId: info.batchId });
+      await w.commit();
+      await signOut(secondaryAuth);
+    }
+    resetForm(studentForm, "studentFormTitle", STUDENT_TITLE);
+  } catch (err) { alert(errMsg(err)); }
+};
+window.editStudent = id => {
+  const s = db.students.find(x => x.id === id);
+  studentForm.elements.namedItem("id").value = s.id; studentForm.name.value = s.name; studentForm.phone.value = s.phone || "";
+  studentForm.guardian.value = s.guardian || ""; studentForm.batchId.value = s.batchId;
+  studentForm.joined.value = s.joined || ""; studentForm.address.value = s.address || "";
+  studentForm.username.value = s.username; studentForm.username.readOnly = true; studentForm.password.value = "";
+  studentForm.password.required = false;
+  $("studentFormTitle").textContent = "শিক্ষার্থী সম্পাদনা";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+};
+window.deleteStudent = async id => {
+  if (!confirm("এই শিক্ষার্থীকে মুছবেন? তার ফি-এর রেকর্ডও মুছে যাবে।\n(লগইন অ্যাকাউন্ট Firebase Console থেকে আলাদাভাবে মুছতে হবে)")) return;
+  const w = writeBatch(fs);
+  w.delete(doc(fs, "students", id));
+  w.delete(doc(fs, "users", id));
+  db.payments.filter(p => p.studentId === id).forEach(p => w.delete(doc(fs, "payments", p.id)));
+  await w.commit();
+};
+function renderStudents() {
+  const filter = $("studentFilter").value;
+  const q = $("studentSearch").value.trim().toLowerCase();
+  const list = db.students.filter(s =>
+    (!filter || s.batchId === filter) &&
+    (!q || (s.name || "").toLowerCase().includes(q) || (s.phone || "").includes(q) || (s.username || "").toLowerCase().includes(q)));
+  $("studentTable").innerHTML = list.map(s => `
+    <tr><td><b>${esc(s.name)}</b></td>
+    <td>${esc(batchName(s.batchId))}</td>
+    <td><code>${esc(s.username)}</code></td>
+    <td>${esc(s.phone)}</td>
+    <td class="row-actions">
+      <button class="btn small" onclick="editStudent('${s.id}')">এডিট</button>
+      <button class="btn small red" onclick="deleteStudent('${s.id}')">মুছুন</button>
+    </td></tr>`).join("") || `<tr><td colspan="5" class="muted">কোনো শিক্ষার্থী নেই</td></tr>`;
+}
+
+// ===== Fees =====
+let feeStatus = "all";
+$("feeMonth").value = currentMonth();
+$("feeMonth").onchange = renderFees;
+$("feeBatchFilter").onchange = renderFees;
+document.querySelectorAll(".ftab").forEach(b => b.onclick = () => { feeStatus = b.dataset.fs; renderFees(); });
+$("stBtn").onclick = renderStatement;
+
+window.togglePayment = async (sid, month, amount) => {
+  const existing = db.payments.find(p => p.studentId === sid && p.month === month);
+  if (existing) {
+    if (!confirm("এই মাসের পেমেন্ট বাতিল করবেন?")) return;
+    await deleteDoc(doc(fs, "payments", existing.id));
+  } else {
+    await setDoc(doc(fs, "payments", sid + "_" + month), { studentId: sid, month, amount, date: todayISO() });
+  }
+};
+function renderFees() {
+  const month = $("feeMonth").value || currentMonth();
+  const bf = $("feeBatchFilter").value;
+  document.querySelectorAll(".ftab").forEach(b => b.classList.toggle("active", b.dataset.fs === feeStatus));
+  const isStmt = feeStatus === "statement";
+  $("feeListWrap").classList.toggle("hidden", isStmt);
+  $("feeStatement").classList.toggle("hidden", !isStmt);
+  if (isStmt) { renderStatement(); return; }
+  let list = db.students.filter(s => !bf || s.batchId === bf);
+  if (feeStatus === "due") list = list.filter(s => !isPaid(s.id, month));
+  if (feeStatus === "paid") list = list.filter(s => isPaid(s.id, month));
+  $("feeTable").innerHTML = list.map(s => {
+    const b = db.batches.find(x => x.id === s.batchId);
+    const fee = b ? b.fee : 0;
+    const paid = isPaid(s.id, month);
+    return `<tr><td>${esc(s.name)}</td><td>${esc(batchName(s.batchId))}</td><td>₹${fee}</td>
+      <td><span class="tag ${paid ? "paid" : "due"}">${paid ? "পরিশোধিত" : "বকেয়া"}</span></td>
+      <td><button class="btn small ${paid ? "grey" : "green"}" onclick="togglePayment('${s.id}','${month}',${fee})">${paid ? "বাতিল" : "পেমেন্ট নিন"}</button></td></tr>`;
+  }).join("") || `<tr><td colspan="5" class="muted">কোনো শিক্ষার্থী নেই</td></tr>`;
+}
+function renderStatement() {
+  const bf = $("feeBatchFilter").value;
+  const month = $("feeMonth").value || currentMonth();
+  if (!$("stFrom").value) $("stFrom").value = month + "-01";
+  if (!$("stTo").value) $("stTo").value = todayISO();
+  const from = $("stFrom").value, to = $("stTo").value;
+  const inBatch = sid => { const s = db.students.find(x => x.id === sid); return s && (!bf || s.batchId === bf); };
+
+  const paidRows = db.payments.filter(p => p.date >= from && p.date <= to && inBatch(p.studentId))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const paidTotal = paidRows.reduce((t, p) => t + Number(p.amount || 0), 0);
+  const dueStudents = db.students.filter(s => (!bf || s.batchId === bf) && !isPaid(s.id, month));
+  const dueTotal = dueStudents.reduce((t, s) => { const b = db.batches.find(x => x.id === s.batchId); return t + (b ? b.fee : 0); }, 0);
+
+  $("stBody").innerHTML = `
+    <div class="stmt-h">✅ পরিশোধিত (Paid) — ${esc(from)} থেকে ${esc(to)}</div>
+    <table>
+      <thead><tr><th>তারিখ</th><th>শিক্ষার্থী</th><th>ব্যাচ</th><th>যে মাসের ফি</th><th>পরিমাণ</th></tr></thead>
+      <tbody>${paidRows.map(p => {
+        const s = db.students.find(x => x.id === p.studentId);
+        return `<tr><td>${esc(p.date)}</td><td>${esc(s ? s.name : "")}</td><td>${esc(batchName(s ? s.batchId : ""))}</td><td>${esc(p.month)}</td><td>₹${Number(p.amount || 0)}</td></tr>`;
+      }).join("") || `<tr><td colspan="5" class="muted">এই সময়ে কোনো পেমেন্ট নেই</td></tr>`}</tbody>
+    </table>
+    <div class="stmt-total">মোট আদায়: ₹${paidTotal}</div>
+
+    <div class="stmt-h">❌ বকেয়া (Due) — ${esc(month)} মাস</div>
+    <table>
+      <thead><tr><th>শিক্ষার্থী</th><th>ব্যাচ</th><th>ফি</th><th>ফোন</th></tr></thead>
+      <tbody>${dueStudents.map(s => {
+        const b = db.batches.find(x => x.id === s.batchId);
+        return `<tr><td>${esc(s.name)}</td><td>${esc(batchName(s.batchId))}</td><td>₹${b ? b.fee : 0}</td><td>${esc(s.phone)}</td></tr>`;
+      }).join("") || `<tr><td colspan="4" class="muted">কোনো বকেয়া নেই</td></tr>`}</tbody>
+    </table>
+    <div class="stmt-due">মোট বকেয়া: ₹${dueTotal}</div>`;
+}
+
+// ===== Classes =====
+const classForm = $("classForm");
+classForm.onsubmit = async e => {
+  e.preventDefault();
+  const f = new FormData(classForm);
+  const id = f.get("id") || uid();
+  await setDoc(doc(fs, "classes", id), {
+    title: f.get("title"), batchId: f.get("batchId"), date: f.get("date"),
+    time: f.get("time"), link: f.get("link"), note: f.get("note")
+  });
+  resetForm(classForm, "classFormTitle", CLASS_TITLE);
+};
+window.editClass = id => {
+  const c = db.classes.find(x => x.id === id);
+  classForm.elements.namedItem("id").value = c.id; classForm.title.value = c.title; classForm.batchId.value = c.batchId;
+  classForm.date.value = c.date; classForm.time.value = c.time; classForm.link.value = c.link || ""; classForm.note.value = c.note || "";
+  $("classFormTitle").textContent = "ক্লাস সম্পাদনা";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+};
+window.deleteClass = async id => {
+  if (!confirm("এই ক্লাস মুছবেন?")) return;
+  await deleteDoc(doc(fs, "classes", id));
+};
+$("classBatchFilter").onchange = renderClasses;
+function renderClasses() {
+  const bf = $("classBatchFilter").value;
+  $("classList").innerHTML = sortedClasses(db.classes.filter(c => !bf || c.batchId === bf)).map(c => `
+    <div class="class-item">
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px">
+        <div><b style="font-size:16px">${esc(c.title)}</b>
+          <div class="muted">${esc(batchName(c.batchId))} · ${esc(c.date)} · ${fmtTime(c.time)}</div>
+          ${c.note ? `<div class="muted">${esc(c.note)}</div>` : ""}</div>
+        <div class="row-actions">
+          <button class="btn small" onclick="editClass('${c.id}')">এডিট</button>
+          <button class="btn small red" onclick="deleteClass('${c.id}')">মুছুন</button>
+        </div>
+      </div>
+      ${videoHTML(c.link)}
+    </div>`).join("") || `<div class="muted">কোনো ক্লাস নেই</div>`;
+}
+
+// ===== Admin password =====
+$("adminPassForm").onsubmit = async e => {
+  e.preventDefault();
+  try {
+    await updatePassword(auth.currentUser, e.target.password.value);
+    e.target.reset(); $("adminPassMsg").textContent = "";
+    alert("পাসওয়ার্ড আপডেট হয়েছে");
+  } catch (err) {
+    $("adminPassMsg").textContent = "ব্যর্থ। আবার লগইন করে চেষ্টা করুন। (" + errMsg(err) + ")";
+  }
+};
+
+// ===== Dashboard =====
+function renderDashboard() {
+  const month = currentMonth();
+  $("cBatches").textContent = db.batches.length;
+  $("cStudents").textContent = db.students.length;
+  $("cClasses").textContent = db.classes.length;
+  const collected = db.payments.filter(p => p.month === month).reduce((s, p) => s + Number(p.amount || 0), 0);
+  $("cCollected").textContent = "₹" + collected;
+  $("cDue").textContent = db.students.filter(s => !isPaid(s.id, month)).length;
+  const todays = sortedClasses(db.classes.filter(c => c.date === todayISO()));
+  $("todayClasses").innerHTML = todays.length
+    ? todays.map(c => `<div class="class-item"><b>${fmtTime(c.time)}</b> — ${esc(c.title)} <span class="muted">(${esc(batchName(c.batchId))})</span></div>`).join("")
+    : `<div class="muted">আজ কোনো ক্লাস যোগ করা হয়নি।</div>`;
+}
+
+// ===== Student view =====
+function renderStudentView() {
+  if (!profile || !profile.studentId) return;
+  const s = db.students.find(x => x.id === profile.studentId);
+  if (!s) { $("sClassList").textContent=""; $("sInfo").textContent=""; $("sBatchInfo").innerHTML = `<span class="muted">আপনার তথ্য পাওয়া যায়নি</span>`; return; }
+  const b = db.batches.find(x => x.id === s.batchId);
+  $("whoLabel").textContent = "শিক্ষার্থী: " + s.name;
+  $("sBatchInfo").innerHTML = b
+    ? `<b>${esc(b.name)}</b> ${b.subject ? `— ${esc(b.subject)}` : ""}<br>
+       <span class="muted">দিন: ${esc((b.days || []).join(", ")) || "—"} · সময়: ${fmtTime(b.start)} – ${fmtTime(b.end)}</span>`
+    : `<span class="muted">আপনি এখনও কোনো ব্যাচে যুক্ত হননি</span>`;
+
+  const today = todayISO();
+  $("sClassList").innerHTML = sortedClasses(db.classes.filter(c => c.batchId === s.batchId)).map(c => `
+    <div class="class-item">
+      <div><b style="font-size:16px">${esc(c.title)}</b> ${c.date === today ? '<span class="tag paid">আজ</span>' : ""}</div>
+      <div class="muted">📅 ${esc(c.date)} · ⏰ ${fmtTime(c.time)}</div>
+      ${c.note ? `<div class="muted">${esc(c.note)}</div>` : ""}
+      ${videoHTML(c.link)}
+    </div>`).join("") || `<div class="muted">আপনার ব্যাচের জন্য এখনও কোনো ক্লাস দেওয়া হয়নি</div>`;
+
+  const paid = isPaid(s.id, currentMonth());
+  $("sInfo").innerHTML = `
+    <table>
+      <tr><th>নাম</th><td>${esc(s.name)}</td></tr>
+      <tr><th>User ID</th><td>${esc(s.username)}</td></tr>
+      <tr><th>ব্যাচ</th><td>${esc(batchName(s.batchId))}</td></tr>
+      <tr><th>মাসিক ফি</th><td>₹${b ? b.fee : 0}</td></tr>
+      <tr><th>এই মাসের ফি</th><td><span class="tag ${paid ? "paid" : "due"}">${paid ? "পরিশোধিত" : "বকেয়া"}</span></td></tr>
+    </table><h3>Payment History</h3><table><tr><th>মাস</th><th>তারিখ</th><th>পরিমাণ</th></tr>${db.payments.map(p=>`<tr><td>${esc(p.month)}</td><td>${esc(p.date)}</td><td>₹${Number(p.amount||0)}</td></tr>`).join("")}</table>`;
+}
+
+// ===== Render =====
+function fillSelects() {
+  const opts = db.batches.map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join("");
+  document.querySelectorAll('select[name="batchId"]').forEach(s => { const v = s.value; s.innerHTML = opts || '<option value="">আগে ব্যাচ যোগ করুন</option>'; s.value = v; });
+  ["studentFilter", "feeBatchFilter", "classBatchFilter"].forEach(id => {
+    const el = $(id); const v = el.value;
+    el.innerHTML = `<option value="">সব ব্যাচ</option>` + opts; el.value = v;
+  });
+}
+function renderAll() {
+  if (!profile) return;
+  fillSelects();
+  if (profile.role === "admin") {
+    renderDashboard(); renderBatches(); renderStudents(); renderFees(); renderClasses();
+  } else {
+    renderStudentView();
+  }
+}
+$("studentFilter").onchange = renderStudents;
+$("studentSearch").oninput = renderStudents;
+</script>
+<script>if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("./sw.js").catch(console.warn);</script>
+</body>
+</html>
