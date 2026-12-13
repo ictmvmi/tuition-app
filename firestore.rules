@@ -10,6 +10,16 @@ service cloud.firestore {
   match /batches/{bid} { allow get: if isStudent() && myBatch() == bid; }
   match /classes/{cid} { allow read: if isStudent() && resource.data.batchId == myBatch(); }
   match /payments/{pid} { allow read: if isStudent() && resource.data.studentId == request.auth.uid; }
+  match /admissionRequests/{requestId} {
+   allow create: if request.auth == null
+     && request.resource.data.status == 'pending'
+     && request.resource.data.source == 'app-form'
+     && request.resource.data.keys().hasOnly([
+       'name', 'father', 'phone', 'guardian', 'email', 'gender', 'dob',
+       'className', 'medium', 'address', 'status', 'submittedOn', 'source'
+     ]);
+   allow read, update, delete: if isAdmin();
+  }
   match /{document=**} { allow read, write: if isAdmin(); }
  }
 }

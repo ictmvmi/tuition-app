@@ -39,6 +39,10 @@
   .video-box iframe { width: 100%; aspect-ratio: 16/9; border: 0; border-radius: 8px; margin-top: 8px; }
   .class-item { border: 1px solid #e3e8f0; border-radius: 8px; padding: 12px; margin-bottom: 10px; }
   .row-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .day-time-fields { grid-column: 1 / -1; border: 1px solid #dbe4f0; background: #f8faff; border-radius: 8px; padding: 10px; }
+  .day-time-fields > b { display: block; color: #1f4e79; margin-bottom: 8px; font-size: 14px; }
+  .day-time-row { display: grid; grid-template-columns: 80px minmax(120px, 180px) minmax(120px, 180px); gap: 10px; align-items: end; margin-top: 8px; }
+  .day-time-row > b { padding-bottom: 9px; }
   .hidden { display: none !important; }
   .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
   .toolbar select, .toolbar input { min-width: 160px; }
@@ -57,6 +61,7 @@
   .loading { text-align: center; padding: 40px; color: #666; }
   @media print { header, nav, .btn, .toolbar, .ftabs, .row-actions { display: none !important; } }
   .panel {overflow-x:auto;} input,select {min-width:0;max-width:100%;} @media(max-width:600px){main{padding:8px} .panel{padding:10px} nav{position:static} table{min-width:420px}}
+  @media(max-width:600px){.day-time-row{grid-template-columns:1fr 1fr}.day-time-row>b{grid-column:1/-1;padding-bottom:0}}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1f4e79">
@@ -74,6 +79,28 @@
       <label>পাসওয়ার্ড<input type="password" name="password" required autocomplete="current-password"></label>
       <div class="err" id="loginErr"></div>
       <button class="btn" type="submit">লগইন</button>
+    </form>
+  </div>
+</div>
+
+<!-- PUBLIC ADMISSION FORM -->
+<div id="admissionScreen" class="login-wrap hidden">
+  <div class="login-box" style="max-width:700px">
+    <h2>অনলাইন ভর্তি ফর্ম</h2>
+    <div class="brand-contact">Chemistry-Tutorial</div>
+    <form id="publicAdmissionForm" class="grid" style="margin-top:14px">
+      <label>শিক্ষার্থীর নাম<input name="name" required></label>
+      <label>বাবার নাম<input name="father" required></label>
+      <label>মোবাইল নম্বর<input name="phone" type="tel" required></label>
+      <label>অভিভাবকের মোবাইল<input name="guardian" type="tel"></label>
+      <label>ইমেল ঠিকানা<input name="email" type="email" required></label>
+      <label>লিঙ্গ<select name="gender" required><option value="">নির্বাচন করুন</option><option>Male</option><option>Female</option></select></label>
+      <label>জন্মতারিখ<input name="dob" type="date" required></label>
+      <label>ক্লাস<select name="className" required><option value="">নির্বাচন করুন</option><option>IX</option><option>X</option><option>XI</option><option>XII</option><option>NEET</option><option>JEE</option></select></label>
+      <label>মাধ্যম<select name="medium" required><option value="">নির্বাচন করুন</option><option>BENGALI</option><option>ENGLISH</option></select></label>
+      <label style="grid-column:1/-1">ঠিকানা<input name="address" required></label>
+      <div class="err" id="publicAdmissionMessage" style="grid-column:1/-1"></div>
+      <div class="row-actions" style="grid-column:1/-1"><button class="btn" type="submit">আবেদন জমা দিন</button><a class="btn grey" href="./">Admin লগইন</a></div>
     </form>
   </div>
 </div>
@@ -96,8 +123,10 @@
     <button data-tab="a-dashboard" class="active">ড্যাশবোর্ড</button>
     <button data-tab="a-batches">ব্যাচ</button>
     <button data-tab="a-students">শিক্ষার্থী ও ID</button>
+    <button data-tab="a-admissions">নতুন আবেদন</button>
     <button data-tab="a-fees">ফি</button>
     <button data-tab="a-classes">ক্লাস ও টাইমটেবিল</button>
+    <button data-tab="a-results">রেজাল্ট</button>
     <button data-tab="a-settings">পাসওয়ার্ড পরিবর্তন</button>
   </nav>
 
@@ -117,6 +146,14 @@
       <div class="card"><div>বকেয়া শিক্ষার্থী</div><div class="num" id="cDue">0</div></div>
       <div class="card"><div>মোট ক্লাস</div><div class="num" id="cClasses">0</div></div>
     </div>
+    <div class="panel">
+      <h2>অনলাইন ভর্তি ফর্ম</h2>
+      <div class="row-actions">
+        <a class="btn" id="admissionFormLink" href="?admission=1" target="_blank" rel="noopener noreferrer">ভর্তি ফর্ম খুলুন</a>
+        <button class="btn grey" type="button" id="copyAdmissionFormLink">লিংক কপি করুন</button>
+      </div>
+      <p class="muted">এই লিংকটি শিক্ষার্থীদের WhatsApp বা অন্য মাধ্যমে পাঠান।</p>
+    </div>
     <div class="panel"><h2>আজকের ক্লাস</h2><div id="todayClasses"></div></div>
   </section>
 
@@ -127,6 +164,15 @@
       <form id="batchForm" class="grid">
         <input type="hidden" name="id">
         <label>ব্যাচের নাম<input name="name" required></label>
+        <label>ক্লাস<input name="className" placeholder="যেমন: 11 বা 12"></label>
+        <label>মাধ্যম
+          <select name="medium">
+            <option value="">নির্বাচন করুন</option>
+            <option value="Bengali">Bengali</option>
+            <option value="English">English</option>
+            <option value="Other">Other</option>
+          </select>
+        </label>
         <label>বিষয়<input name="subject"></label>
         <label>ক্লাসের দিন
           <select name="days" multiple size="4" style="min-height:90px">
@@ -134,8 +180,10 @@
             <option>Wed</option><option>Thu</option><option>Fri</option>
           </select>
         </label>
-        <label>শুরুর সময়<input type="time" name="start" required></label>
-        <label>শেষের সময়<input type="time" name="end" required></label>
+        <div id="dayTimeFields" class="day-time-fields">
+          <b>প্রতিদিনের আলাদা সময়</b>
+          <div class="muted">আগে ক্লাসের দিন নির্বাচন করুন।</div>
+        </div>
         <label>মাসিক ফি (টাকা)<input type="number" name="fee" min="0" required></label>
         <div class="row-actions">
           <button class="btn" type="submit">সেভ করুন</button>
@@ -159,8 +207,20 @@
       <form id="studentForm" class="grid">
         <input type="hidden" name="id">
         <label>নাম<input name="name" required></label>
+        <label>বাবার নাম<input name="father"></label>
         <label>ফোন<input name="phone"></label>
         <label>অভিভাবকের ফোন<input name="guardian"></label>
+        <label>ইমেল<input name="email" type="email"></label>
+        <label>লিঙ্গ
+          <select name="gender"><option value="">নির্বাচন করুন</option><option value="Male">Male</option><option value="Female">Female</option></select>
+        </label>
+        <label>জন্মতারিখ<input name="dob" type="date"></label>
+        <label>ক্লাস
+          <select name="className"><option value="">নির্বাচন করুন</option><option>IX</option><option>X</option><option>XI</option><option>XII</option><option>NEET</option><option>JEE</option></select>
+        </label>
+        <label>মাধ্যম
+          <select name="medium"><option value="">নির্বাচন করুন</option><option value="BENGALI">BENGALI</option><option value="ENGLISH">ENGLISH</option></select>
+        </label>
         <label>ব্যাচ<select name="batchId" required></select></label>
         <label>ভর্তির তারিখ<input type="date" name="joined"></label>
         <label>ঠিকানা<input name="address"></label>
@@ -182,6 +242,24 @@
       <table>
         <thead><tr><th>নাম</th><th>ব্যাচ</th><th>User ID</th><th>ফোন</th><th></th></tr></thead>
         <tbody id="studentTable"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ADMIN: ADMISSIONS -->
+  <section id="tab-a-admissions" class="hidden">
+    <div class="panel">
+      <h2>নতুন ভর্তি আবেদন</h2>
+      <p class="muted">Google Form থেকে আসা আবেদনগুলো এখানে Pending হিসেবে থাকবে। ব্যাচ নির্বাচন করে অনুমোদন করলে শিক্ষার্থীর ID ও অস্থায়ী পাসওয়ার্ড তৈরি হবে।</p>
+      <div id="generatedCredentials" class="hidden" style="border:1px solid #b8dfbf;background:#effaf0;border-radius:8px;padding:12px;margin-bottom:12px">
+        <b>নতুন শিক্ষার্থীর লগইন তথ্য</b>
+        <div id="credentialText" style="margin:8px 0"></div>
+        <div class="row-actions"><button class="btn" type="button" id="copyCredentials">লগইন তথ্য কপি করুন</button></div>
+        <div class="muted" style="margin-top:7px">নিরাপত্তার জন্য পাসওয়ার্ডটি পরে আর দেখা যাবে না। কপি করে যাচাই করে শিক্ষার্থীকে আলাদাভাবে শেয়ার করুন।</div>
+      </div>
+      <table>
+        <thead><tr><th>শিক্ষার্থী</th><th>যোগাযোগ ও তথ্য</th><th>ক্লাস / মাধ্যম</th><th>ব্যাচ</th><th>অবস্থা</th><th></th></tr></thead>
+        <tbody id="admissionTable"></tbody>
       </table>
     </div>
   </section>
@@ -228,7 +306,10 @@
         <label>কোন ব্যাচের জন্য<select name="batchId" required></select></label>
         <label>তারিখ<input type="date" name="date" required></label>
         <label>সময়<input type="time" name="time" required></label>
-        <label>YouTube লিংক<input name="link" placeholder="https://youtube.com/watch?v=..."></label>
+        <label>YouTube ভিডিও লিংক<input name="youtube" type="url" placeholder="https://youtube.com/watch?v=..."></label>
+        <label>Google Doc / Drive লিংক<input name="googleDoc" type="url" placeholder="https://docs.google.com/... "></label>
+        <label>Smart Board ক্লাস লিংক<input name="smartBoard" type="url" placeholder="https://..."></label>
+        <label>Cloud লিংক<input name="cloud" type="url" placeholder="https://..."></label>
         <label>নোট<input name="note"></label>
         <div class="row-actions">
           <button class="btn" type="submit">সেভ করুন</button>
@@ -242,6 +323,38 @@
         <select id="classBatchFilter"></select>
       </div>
       <div id="classList"></div>
+    </div>
+  </section>
+
+  <!-- ADMIN: RESULTS -->
+  <section id="tab-a-results" class="hidden">
+    <div class="panel">
+      <h2>Excel থেকে রেজাল্ট আপলোড</h2>
+      <form id="resultImportForm" class="grid">
+        <label>ব্যাচ<select name="batchId" required></select></label>
+        <label>পরীক্ষার নাম<input name="exam" required placeholder="যেমন: Monthly Test"></label>
+        <label>বিষয়<input name="subject" required placeholder="যেমন: Chemistry"></label>
+        <label>পূর্ণমান<input name="fullMarks" type="number" min="1" required value="100"></label>
+        <label>Excel / CSV ফাইল<input name="file" type="file" accept=".xlsx,.xls,.csv" required></label>
+        <div class="row-actions">
+          <button class="btn" type="submit">রেজাল্ট আপলোড করুন</button>
+          <button class="btn grey" type="button" id="downloadResultTemplate">Excel টেমপ্লেট</button>
+        </div>
+      </form>
+      <p class="muted">টেমপ্লেট ডাউনলোড করে নম্বর লিখুন। User ID কলামটি বদলাবেন না। চাইলে Excel-এর Exam, Subject, Full Marks কলাম দিয়ে ফর্মের তথ্য বদলানো যাবে।</p>
+    </div>
+    <div class="panel">
+      <div class="toolbar">
+        <h2 style="margin:0;flex:1">ব্যাচ ও ক্লাস অনুযায়ী রেজাল্ট</h2>
+        <select id="resultBatchFilter"></select>
+        <select id="resultClassFilter"></select>
+        <input id="resultSearch" placeholder="নাম বা User ID খুঁজুন">
+        <button class="btn" id="downloadResults">Excel ডাউনলোড</button>
+      </div>
+      <table>
+        <thead><tr><th>শিক্ষার্থী</th><th>ব্যাচ / ক্লাস</th><th>পরীক্ষা</th><th>বিষয়</th><th>নম্বর</th><th>গ্রেড</th><th>মন্তব্য</th></tr></thead>
+        <tbody id="resultTable"></tbody>
+      </table>
     </div>
   </section>
 
@@ -269,6 +382,7 @@
   </main>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, createUserWithEmailAndPassword, updatePassword }
@@ -294,7 +408,7 @@ const secondaryApp = initializeApp(firebaseConfig, "secondary");
 const secondaryAuth = getAuth(secondaryApp);
 
 const EMAIL_DOMAIN = "tuition.app";
-let db = { batches: [], students: [], payments: [], classes: [] };
+let db = { batches: [], students: [], payments: [], classes: [], results: [], admissions: [] };
 let profile = null;
 let user = null;
 let unsubs = [];
@@ -311,6 +425,20 @@ function fmtTime(t) {
   const [h, m] = t.split(":").map(Number);
   return ((h % 12) || 12) + ":" + String(m).padStart(2,"0") + (h >= 12 ? " PM" : " AM");
 }
+function batchSchedule(b) {
+  const days = b.days || [];
+  const saved = Array.isArray(b.schedule) ? b.schedule : [];
+  return days.map(day => {
+    const item = saved.find(x => x.day === day);
+    return { day, start: item?.start || b.start || "", end: item?.end || b.end || "" };
+  });
+}
+function scheduleText(b) {
+  return batchSchedule(b).map(x => `${esc(x.day)}: ${fmtTime(x.start)} – ${fmtTime(x.end)}`).join("<br>") || "—";
+}
+function batchDetails(b) {
+  return [b.className && `ক্লাস ${esc(b.className)}`, b.medium && esc(b.medium), b.subject && esc(b.subject)].filter(Boolean).join(" · ");
+}
 function sortedClasses(list) { return list.slice().sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)); }
 function isPaid(sid, month) { return db.payments.some(p => p.studentId === sid && p.month === month); }
 function youtubeId(url) {
@@ -322,6 +450,28 @@ function videoHTML(link) {
   const vid = youtubeId(link);
   if (!vid) return `<div class="muted">সঠিক YouTube ভিডিও লিংক দিন</div>`;
   return `<a class="btn" style="text-decoration:none" href="https://www.youtube.com/watch?v=${vid}" target="_blank" rel="noopener noreferrer">▶ ক্লাস দেখুন</a>`;
+}
+function safeLink(url) {
+  try {
+    const parsed = new URL(url);
+    return ["http:", "https:"].includes(parsed.protocol) ? parsed.href : "";
+  } catch { return ""; }
+}
+function classLinksHTML(c) {
+  const links = c.links || {};
+  const sources = [
+    ["Google Doc / Drive", links.googleDoc],
+    ["Smart Board ক্লাস", links.smartBoard],
+    ["Cloud ফাইল", links.cloud]
+  ].filter(([, url]) => safeLink(url));
+  const video = c.link || links.youtube || "";
+  const videoButton = video ? videoHTML(video) : "";
+  const otherButtons = sources.map(([label, url]) =>
+    `<a class="btn grey" style="text-decoration:none" href="${esc(safeLink(url))}" target="_blank" rel="noopener noreferrer">${esc(label)} খুলুন</a>`
+  ).join("");
+  return videoButton || otherButtons
+    ? `<div class="row-actions" style="margin-top:8px">${videoButton}${otherButtons}</div>`
+    : `<div class="muted">কোনো ক্লাস লিংক এখনও দেওয়া হয়নি</div>`;
 }
 function emailFor(id) { return id.includes("@") ? id : `${id}@${EMAIL_DOMAIN}`; }
 function errMsg(e) {
@@ -343,14 +493,34 @@ $("loginForm").onsubmit = async e => {
   } catch (err) { $("loginErr").textContent = errMsg(err); }
 };
 $("logoutBtn").onclick = () => signOut(auth);
+const isPublicAdmissionRoute = () => new URLSearchParams(location.search).get("admission") === "1";
+
+$("publicAdmissionForm").onsubmit = async e => {
+  e.preventDefault();
+  const f = new FormData(e.currentTarget), message = $("publicAdmissionMessage");
+  message.textContent = "জমা হচ্ছে...";
+  try {
+    await setDoc(doc(fs, "admissionRequests", uid()), {
+      name: f.get("name").trim(), father: f.get("father").trim(), phone: f.get("phone").trim(), guardian: f.get("guardian").trim(),
+      email: f.get("email").trim(), gender: f.get("gender"), dob: f.get("dob"), className: f.get("className"), medium: f.get("medium"),
+      address: f.get("address").trim(), status: "pending", submittedOn: new Date().toISOString(), source: "app-form"
+    });
+    e.currentTarget.reset();
+    message.style.color = "#1b5e20"; message.textContent = "আপনার আবেদন জমা হয়েছে। Admin যাচাই করার পরে যোগাযোগ করা হবে।";
+  } catch (err) {
+    message.style.color = "#c62828"; message.textContent = "আবেদন জমা যায়নি। পরে আবার চেষ্টা করুন।";
+  }
+};
 
 onAuthStateChanged(auth, async u => {
   user = u;
-  profile = null; db = { batches: [], students: [], payments: [], classes: [] };
+  profile = null; db = { batches: [], students: [], payments: [], classes: [], results: [], admissions: [] };
   $("appScreen").classList.add("hidden");
   $("loginScreen").classList.add("hidden");
+  $("admissionScreen").classList.add("hidden");
   $("loadingScreen").classList.remove("hidden");
   unsubs.forEach(f => f()); unsubs = [];
+  if (isPublicAdmissionRoute()) { showPublicAdmission(); return; }
   if (!u) { showLogin(); return; }
   try {
   const snap = await getDoc(doc(fs, "users", u.uid));
@@ -369,11 +539,19 @@ onAuthStateChanged(auth, async u => {
 function showLogin() {
   $("loadingScreen").classList.add("hidden");
   $("appScreen").classList.add("hidden");
+  $("admissionScreen").classList.add("hidden");
   $("loginScreen").classList.remove("hidden");
+}
+function showPublicAdmission() {
+  $("loadingScreen").classList.add("hidden");
+  $("appScreen").classList.add("hidden");
+  $("loginScreen").classList.add("hidden");
+  $("admissionScreen").classList.remove("hidden");
 }
 function showApp() {
   $("loadingScreen").classList.add("hidden");
   $("loginScreen").classList.add("hidden");
+  $("admissionScreen").classList.add("hidden");
   $("appScreen").classList.remove("hidden");
   const isAdmin = profile.role === "admin";
   $("adminNav").classList.toggle("hidden", !isAdmin);
@@ -391,7 +569,8 @@ function listen() {
     db[key] = snap.docs.map(d => ({ ...d.data(), id: d.id })); renderAll();
   }, fail);
   if (profile.role === "admin") {
-    for (const key of ["batches","students","payments","classes"]) unsubs.push(map(collection(fs,key),key));
+    for (const key of ["batches","students","payments","classes","results"]) unsubs.push(map(collection(fs,key),key));
+    unsubs.push(map(collection(fs,"admissionRequests"),"admissions"));
   } else {
     unsubs.push(onSnapshot(doc(fs,"students",sessionUid), snap => {
       db.students = snap.exists() ? [{...snap.data(),id:snap.id}] : []; renderAll();
@@ -418,6 +597,11 @@ function showTab(name) {
   $("tab-" + name).classList.remove("hidden");
 }
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+$('copyAdmissionFormLink').onclick = async () => {
+  const link = $('admissionFormLink').href;
+  try { await navigator.clipboard.writeText(link); alert("Google Form-এর লিংক কপি হয়েছে।"); }
+  catch { prompt("এই লিংকটি কপি করুন:", link); }
+};
 
 function resetForm(form, titleId, title) { form.reset(); if (form === $("studentForm")) { form.username.readOnly=false; form.password.required=true; } form.elements.namedItem("id").value = ""; $(titleId).textContent = title; }
 const STUDENT_TITLE = "নতুন শিক্ষার্থী যোগ করুন (ID ও পাসওয়ার্ড সহ)";
@@ -425,29 +609,64 @@ const BATCH_TITLE = "নতুন ব্যাচ যোগ করুন";
 const CLASS_TITLE = "নতুন ক্লাস যোগ করুন ও ব্যাচে অ্যাসাইন করুন";
 document.querySelectorAll("[data-reset]").forEach(b => b.onclick = () => {
   const k = b.dataset.reset;
-  if (k === "batch") resetForm($("batchForm"), "batchFormTitle", BATCH_TITLE);
+  if (k === "batch") { resetForm($("batchForm"), "batchFormTitle", BATCH_TITLE); renderDayTimeFields(); }
   if (k === "student") resetForm($("studentForm"), "studentFormTitle", STUDENT_TITLE);
   if (k === "class") resetForm($("classForm"), "classFormTitle", CLASS_TITLE);
 });
 
 // ===== Batches =====
 const batchForm = $("batchForm");
+function renderDayTimeFields(schedule = []) {
+  const wrap = $("dayTimeFields");
+  const selected = [...batchForm.days.selectedOptions].map(o => o.value);
+  wrap.replaceChildren();
+  const title = document.createElement("b"); title.textContent = "প্রতিদিনের আলাদা সময়"; wrap.append(title);
+  if (!selected.length) {
+    const note = document.createElement("div"); note.className = "muted"; note.textContent = "আগে ক্লাসের দিন নির্বাচন করুন।"; wrap.append(note); return;
+  }
+  selected.forEach(day => {
+    const previous = schedule.find(x => x.day === day) || {};
+    const row = document.createElement("div"); row.className = "day-time-row";
+    const label = document.createElement("b"); label.textContent = day;
+    const start = document.createElement("input"); start.type = "time"; start.required = true; start.dataset.day = day; start.dataset.part = "start"; start.value = previous.start || "";
+    const end = document.createElement("input"); end.type = "time"; end.required = true; end.dataset.day = day; end.dataset.part = "end"; end.value = previous.end || "";
+    const startLabel = document.createElement("label"); startLabel.textContent = "শুরুর সময়"; startLabel.append(start);
+    const endLabel = document.createElement("label"); endLabel.textContent = "শেষের সময়"; endLabel.append(end);
+    row.append(label, startLabel, endLabel); wrap.append(row);
+  });
+}
+batchForm.days.onchange = () => {
+  const existing = [...$("dayTimeFields").querySelectorAll("input")].reduce((list, input) => {
+    const item = list.find(x => x.day === input.dataset.day) || (list.push({ day: input.dataset.day }), list[list.length - 1]);
+    item[input.dataset.part] = input.value; return list;
+  }, []);
+  renderDayTimeFields(existing);
+};
 batchForm.onsubmit = async e => {
   e.preventDefault();
   const f = new FormData(batchForm);
   const id = f.get("id") || uid();
+  const days = [...batchForm.days.selectedOptions].map(o => o.value);
+  const schedule = days.map(day => ({
+    day,
+    start: $("dayTimeFields").querySelector(`[data-day="${day}"][data-part="start"]`).value,
+    end: $("dayTimeFields").querySelector(`[data-day="${day}"][data-part="end"]`).value
+  }));
+  if (!days.length) { alert("অন্তত একটি ক্লাসের দিন নির্বাচন করুন।"); return; }
+  if (schedule.some(x => !x.start || !x.end || x.start >= x.end)) { alert("প্রতিটি দিনের সঠিক শুরুর ও শেষের সময় দিন।"); return; }
   await setDoc(doc(fs, "batches", id), {
-    name: f.get("name"), subject: f.get("subject"),
-    days: [...batchForm.days.selectedOptions].map(o => o.value),
-    start: f.get("start"), end: f.get("end"), fee: Number(f.get("fee"))
+    name: f.get("name"), className: f.get("className"), medium: f.get("medium"), subject: f.get("subject"),
+    days, schedule, start: schedule[0].start, end: schedule[0].end, fee: Number(f.get("fee"))
   });
   resetForm(batchForm, "batchFormTitle", BATCH_TITLE);
+  renderDayTimeFields();
 };
 window.editBatch = id => {
   const b = db.batches.find(x => x.id === id);
-  batchForm.elements.namedItem("id").value = b.id; batchForm.name.value = b.name; batchForm.subject.value = b.subject || "";
+  batchForm.elements.namedItem("id").value = b.id; batchForm.name.value = b.name; batchForm.className.value = b.className || "";
+  batchForm.medium.value = b.medium || ""; batchForm.subject.value = b.subject || "";
   [...batchForm.days.options].forEach(o => o.selected = (b.days || []).includes(o.value));
-  batchForm.start.value = b.start; batchForm.end.value = b.end; batchForm.fee.value = b.fee;
+  renderDayTimeFields(batchSchedule(b)); batchForm.fee.value = b.fee;
   $("batchFormTitle").textContent = "ব্যাচ সম্পাদনা";
   window.scrollTo({ top: 0, behavior: "smooth" });
 };
@@ -461,9 +680,9 @@ window.deleteBatch = async id => {
 };
 function renderBatches() {
   $("batchTable").innerHTML = db.batches.map(b => `
-    <tr><td><b>${esc(b.name)}</b><div class="muted">${esc(b.subject)}</div></td>
+    <tr><td><b>${esc(b.name)}</b><div class="muted">${batchDetails(b)}</div></td>
     <td>${esc((b.days || []).join(", "))}</td>
-    <td>${fmtTime(b.start)} – ${fmtTime(b.end)}</td>
+    <td>${scheduleText(b)}</td>
     <td>₹${b.fee}</td>
     <td>${db.students.filter(s => s.batchId === b.id).length}</td>
     <td class="row-actions">
@@ -479,7 +698,8 @@ studentForm.onsubmit = async e => {
   const f = new FormData(studentForm);
   const username = f.get("username").trim();
   const info = {
-    name: f.get("name"), phone: f.get("phone"), guardian: f.get("guardian"),
+    name: f.get("name"), father: f.get("father"), phone: f.get("phone"), guardian: f.get("guardian"), email: f.get("email"),
+    gender: f.get("gender"), dob: f.get("dob"), className: f.get("className"), medium: f.get("medium"),
     batchId: f.get("batchId"), joined: f.get("joined"), address: f.get("address"), username
   };
   try {
@@ -505,7 +725,8 @@ studentForm.onsubmit = async e => {
 window.editStudent = id => {
   const s = db.students.find(x => x.id === id);
   studentForm.elements.namedItem("id").value = s.id; studentForm.name.value = s.name; studentForm.phone.value = s.phone || "";
-  studentForm.guardian.value = s.guardian || ""; studentForm.batchId.value = s.batchId;
+  studentForm.father.value = s.father || ""; studentForm.guardian.value = s.guardian || ""; studentForm.email.value = s.email || "";
+  studentForm.gender.value = s.gender || ""; studentForm.dob.value = s.dob || ""; studentForm.className.value = s.className || ""; studentForm.medium.value = s.medium || ""; studentForm.batchId.value = s.batchId;
   studentForm.joined.value = s.joined || ""; studentForm.address.value = s.address || "";
   studentForm.username.value = s.username; studentForm.username.readOnly = true; studentForm.password.value = "";
   studentForm.password.required = false;
@@ -527,7 +748,7 @@ function renderStudents() {
     (!filter || s.batchId === filter) &&
     (!q || (s.name || "").toLowerCase().includes(q) || (s.phone || "").includes(q) || (s.username || "").toLowerCase().includes(q)));
   $("studentTable").innerHTML = list.map(s => `
-    <tr><td><b>${esc(s.name)}</b></td>
+    <tr><td><b>${esc(s.name)}</b><div class="muted">${esc(s.className || "")} ${s.medium ? `· ${esc(s.medium)}` : ""}</div></td>
     <td>${esc(batchName(s.batchId))}</td>
     <td><code>${esc(s.username)}</code></td>
     <td>${esc(s.phone)}</td>
@@ -536,6 +757,66 @@ function renderStudents() {
       <button class="btn small red" onclick="deleteStudent('${s.id}')">মুছুন</button>
     </td></tr>`).join("") || `<tr><td colspan="5" class="muted">কোনো শিক্ষার্থী নেই</td></tr>`;
 }
+
+// ===== Admission requests =====
+let latestCredentials = null;
+function makeUsername(phone) {
+  const tail = String(phone || "").replace(/\D/g, "").slice(-4) || "student";
+  let username;
+  do { username = `ct${tail}${Math.random().toString(36).slice(2, 6)}`; }
+  while (db.students.some(s => s.username === username));
+  return username;
+}
+function makePassword() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789@#$";
+  const values = crypto.getRandomValues(new Uint32Array(10));
+  return Array.from(values, n => chars[n % chars.length]).join("");
+}
+function renderAdmissions() {
+  const batches = db.batches.map(b => `<option value="${b.id}">${esc(b.name)}${b.className ? ` (${esc(b.className)})` : ""}</option>`).join("");
+  const list = db.admissions.slice().sort((a, b) => String(b.submittedOn || "").localeCompare(String(a.submittedOn || "")));
+  $("admissionTable").innerHTML = list.map(a => {
+    const pending = a.status !== "approved";
+    return `<tr><td><b>${esc(a.name || "—")}</b><div class="muted">${esc(a.father || "")}</div></td>
+      <td>${esc(a.phone || "—")}<div class="muted">${esc(a.email || "")}</div></td>
+      <td>${esc(a.className || "—")} · ${esc(a.medium || "—")}</td>
+      <td>${pending ? `<select id="admissionBatch_${a.id}"><option value="">ব্যাচ নির্বাচন করুন</option>${batches}</select>` : esc(batchName(a.batchId))}</td>
+      <td><span class="tag ${pending ? "due" : "paid"}">${pending ? "Pending" : "Approved"}</span></td>
+      <td>${pending ? `<button class="btn small green" onclick="approveAdmission('${a.id}')">Approve</button>` : `<span class="muted">${esc(a.username || "")}</span>`}</td></tr>`;
+  }).join("") || `<tr><td colspan="6" class="muted">এখনও কোনো আবেদন নেই</td></tr>`;
+}
+function showCredentials(name, username, password) {
+  latestCredentials = { name, username, password };
+  $("credentialText").innerHTML = `<b>${esc(name)}</b><br>User ID: <code>${esc(username)}</code><br>পাসওয়ার্ড: <code>${esc(password)}</code>`;
+  $("generatedCredentials").classList.remove("hidden");
+}
+window.approveAdmission = async id => {
+  const application = db.admissions.find(a => a.id === id);
+  const batchId = $("admissionBatch_" + id)?.value;
+  if (!application || application.status === "approved") return;
+  if (!batchId) { alert("আগে ব্যাচ নির্বাচন করুন।"); return; }
+  const username = makeUsername(application.phone), password = makePassword();
+  try {
+    const cred = await createUserWithEmailAndPassword(secondaryAuth, emailFor(username), password);
+    const sid = cred.user.uid;
+    const student = { name: application.name || "", father: application.father || "", phone: application.phone || "", guardian: application.guardian || "", email: application.email || "", gender: application.gender || "", dob: application.dob || "", className: application.className || "", medium: application.medium || "", address: application.address || "", batchId, joined: todayISO(), username };
+    const writer = writeBatch(fs);
+    writer.set(doc(fs, "students", sid), student);
+    writer.set(doc(fs, "users", sid), { role: "student", studentId: sid, username, batchId });
+    writer.set(doc(fs, "admissionRequests", id), { status: "approved", studentId: sid, batchId, username, approvedOn: todayISO() }, { merge: true });
+    await writer.commit();
+    await signOut(secondaryAuth);
+    showCredentials(student.name, username, password);
+  } catch (err) {
+    try { await signOut(secondaryAuth); } catch {}
+    alert("অ্যাকাউন্ট তৈরি করা যায়নি: " + errMsg(err));
+  }
+};
+$("copyCredentials").onclick = async () => {
+  if (!latestCredentials) return;
+  const text = `Chemistry-Tutorial লগইন তথ্য\nনাম: ${latestCredentials.name}\nUser ID: ${latestCredentials.username}\nপাসওয়ার্ড: ${latestCredentials.password}`;
+  try { await navigator.clipboard.writeText(text); alert("লগইন তথ্য কপি হয়েছে।"); } catch { prompt("এই তথ্যটি কপি করুন:", text); }
+};
 
 // ===== Fees =====
 let feeStatus = "all";
@@ -618,14 +899,17 @@ classForm.onsubmit = async e => {
   const id = f.get("id") || uid();
   await setDoc(doc(fs, "classes", id), {
     title: f.get("title"), batchId: f.get("batchId"), date: f.get("date"),
-    time: f.get("time"), link: f.get("link"), note: f.get("note")
+    time: f.get("time"), link: f.get("youtube"), note: f.get("note"),
+    links: { googleDoc: f.get("googleDoc"), smartBoard: f.get("smartBoard"), cloud: f.get("cloud") }
   });
   resetForm(classForm, "classFormTitle", CLASS_TITLE);
 };
 window.editClass = id => {
   const c = db.classes.find(x => x.id === id);
   classForm.elements.namedItem("id").value = c.id; classForm.title.value = c.title; classForm.batchId.value = c.batchId;
-  classForm.date.value = c.date; classForm.time.value = c.time; classForm.link.value = c.link || ""; classForm.note.value = c.note || "";
+  classForm.date.value = c.date; classForm.time.value = c.time; classForm.youtube.value = c.link || c.links?.youtube || "";
+  classForm.googleDoc.value = c.links?.googleDoc || ""; classForm.smartBoard.value = c.links?.smartBoard || "";
+  classForm.cloud.value = c.links?.cloud || ""; classForm.note.value = c.note || "";
   $("classFormTitle").textContent = "ক্লাস সম্পাদনা";
   window.scrollTo({ top: 0, behavior: "smooth" });
 };
@@ -647,9 +931,72 @@ function renderClasses() {
           <button class="btn small red" onclick="deleteClass('${c.id}')">মুছুন</button>
         </div>
       </div>
-      ${videoHTML(c.link)}
+      ${classLinksHTML(c)}
     </div>`).join("") || `<div class="muted">কোনো ক্লাস নেই</div>`;
 }
+
+// ===== Results =====
+function resultRows() {
+  const batchId = $("resultBatchFilter").value, className = $("resultClassFilter").value;
+  const search = $("resultSearch").value.trim().toLowerCase();
+  return db.results.filter(r => {
+    const student = db.students.find(s => s.id === r.studentId);
+    return (!batchId || r.batchId === batchId) && (!className || r.className === className) &&
+      (!search || (student?.name || "").toLowerCase().includes(search) || (student?.username || "").toLowerCase().includes(search));
+  }).sort((a, b) => (a.exam + a.subject).localeCompare(b.exam + b.subject));
+}
+function renderResults() {
+  $("resultTable").innerHTML = resultRows().map(r => {
+    const s = db.students.find(x => x.id === r.studentId);
+    return `<tr><td><b>${esc(s?.name || "অজানা শিক্ষার্থী")}</b><div class="muted">${esc(s?.username || "")}</div></td><td>${esc(batchName(r.batchId))}<div class="muted">${esc(r.className || "—")}</div></td><td>${esc(r.exam)}</td><td>${esc(r.subject)}</td><td>${Number(r.marks)} / ${Number(r.fullMarks)}</td><td>${esc(r.grade || "—")}</td><td>${esc(r.remarks || "—")}</td></tr>`;
+  }).join("") || `<tr><td colspan="7" class="muted">কোনো রেজাল্ট নেই</td></tr>`;
+}
+function gradeFor(marks, fullMarks) {
+  const p = (Number(marks) / Number(fullMarks)) * 100;
+  if (p >= 90) return "A+"; if (p >= 80) return "A"; if (p >= 70) return "B+";
+  if (p >= 60) return "B"; if (p >= 50) return "C"; if (p >= 40) return "D"; return "F";
+}
+function resultSheetDownload(rows, fileName) {
+  if (!window.XLSX) { alert("Excel সুবিধা লোড হয়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।"); return; }
+  const sheet = window.XLSX.utils.json_to_sheet(rows), book = window.XLSX.utils.book_new();
+  window.XLSX.utils.book_append_sheet(book, sheet, "Results"); window.XLSX.writeFile(book, fileName);
+}
+$("downloadResultTemplate").onclick = () => {
+  const f = $("resultImportForm"), batchId = f.batchId.value;
+  if (!batchId) { alert("আগে একটি ব্যাচ নির্বাচন করুন।"); return; }
+  resultSheetDownload(db.students.filter(s => s.batchId === batchId).map(s => ({ "User ID": s.username, "Student Name": s.name, "Exam": f.exam.value, "Subject": f.subject.value, "Full Marks": Number(f.fullMarks.value || 100), "Marks": "", "Grade": "", "Remarks": "" })), "result-template.xlsx");
+};
+$("resultImportForm").onsubmit = async e => {
+  e.preventDefault();
+  if (!window.XLSX) { alert("Excel সুবিধা লোড হয়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।"); return; }
+  const f = e.currentTarget, file = f.file.files[0], batch = db.batches.find(b => b.id === f.batchId.value);
+  if (!file || !batch) { alert("ব্যাচ ও Excel ফাইল নির্বাচন করুন।"); return; }
+  try {
+    const book = window.XLSX.read(await file.arrayBuffer(), { type: "array" });
+    const rows = window.XLSX.utils.sheet_to_json(book.Sheets[book.SheetNames[0]], { defval: "" }), pending = [], skipped = [];
+    rows.forEach((row, index) => {
+      const userId = String(row["User ID"] || row["Student ID"] || "").trim(), name = String(row["Student Name"] || "").trim();
+      const student = db.students.find(s => s.batchId === batch.id && (s.username === userId || s.id === userId)) || (name ? db.students.find(s => s.batchId === batch.id && s.name === name) : null);
+      const marksText = String(row["Marks"] ?? "").trim(), exam = String(row["Exam"] || f.exam.value).trim(), subject = String(row["Subject"] || f.subject.value).trim(), fullMarks = Number(row["Full Marks"] || f.fullMarks.value);
+      if (!student || !exam || !subject || !fullMarks || marksText === "" || Number.isNaN(Number(marksText))) { skipped.push(index + 2); return; }
+      const marks = Number(marksText);
+      if (marks < 0 || marks > fullMarks) { skipped.push(index + 2); return; }
+      pending.push({ student, exam, subject, fullMarks, marks, grade: String(row["Grade"] || gradeFor(marks, fullMarks)).trim(), remarks: String(row["Remarks"] || "").trim() });
+    });
+    if (!pending.length) { alert("আপলোড করার মতো বৈধ রেজাল্ট পাওয়া যায়নি। টেমপ্লেটের কলামগুলো দেখুন।"); return; }
+    for (let i = 0; i < pending.length; i += 450) {
+      const writer = writeBatch(fs);
+      pending.slice(i, i + 450).forEach(item => writer.set(doc(fs, "results", `${item.student.id}_${encodeURIComponent(item.exam)}_${encodeURIComponent(item.subject)}`), { studentId: item.student.id, batchId: batch.id, className: item.student.className || batch.className || "", exam: item.exam, subject: item.subject, fullMarks: item.fullMarks, marks: item.marks, grade: item.grade, remarks: item.remarks, updatedOn: todayISO() }));
+      await writer.commit();
+    }
+    f.file.value = ""; alert(`${pending.length} জনের রেজাল্ট আপলোড হয়েছে${skipped.length ? `। ${skipped.length}টি সারি বাদ গেছে` : ""}।`);
+  } catch (err) { alert("Excel ফাইল পড়া যায়নি: " + err.message); }
+};
+$("resultBatchFilter").onchange = renderResults; $("resultClassFilter").onchange = renderResults; $("resultSearch").oninput = renderResults;
+$("downloadResults").onclick = () => resultSheetDownload(resultRows().map(r => {
+  const s = db.students.find(x => x.id === r.studentId);
+  return { "Student Name": s?.name || "", "User ID": s?.username || "", "Batch": batchName(r.batchId), "Class": r.className || "", "Exam": r.exam, "Subject": r.subject, "Full Marks": r.fullMarks, "Marks": r.marks, "Grade": r.grade || "", "Remarks": r.remarks || "" };
+}), "student-results.xlsx");
 
 // ===== Admin password =====
 $("adminPassForm").onsubmit = async e => {
@@ -686,8 +1033,8 @@ function renderStudentView() {
   const b = db.batches.find(x => x.id === s.batchId);
   $("whoLabel").textContent = "শিক্ষার্থী: " + s.name;
   $("sBatchInfo").innerHTML = b
-    ? `<b>${esc(b.name)}</b> ${b.subject ? `— ${esc(b.subject)}` : ""}<br>
-       <span class="muted">দিন: ${esc((b.days || []).join(", ")) || "—"} · সময়: ${fmtTime(b.start)} – ${fmtTime(b.end)}</span>`
+    ? `<b>${esc(b.name)}</b>${batchDetails(b) ? ` — ${batchDetails(b)}` : ""}<br>
+       <span class="muted">সময়সূচি:<br>${scheduleText(b)}</span>`
     : `<span class="muted">আপনি এখনও কোনো ব্যাচে যুক্ত হননি</span>`;
 
   const today = todayISO();
@@ -696,14 +1043,21 @@ function renderStudentView() {
       <div><b style="font-size:16px">${esc(c.title)}</b> ${c.date === today ? '<span class="tag paid">আজ</span>' : ""}</div>
       <div class="muted">📅 ${esc(c.date)} · ⏰ ${fmtTime(c.time)}</div>
       ${c.note ? `<div class="muted">${esc(c.note)}</div>` : ""}
-      ${videoHTML(c.link)}
+      ${classLinksHTML(c)}
     </div>`).join("") || `<div class="muted">আপনার ব্যাচের জন্য এখনও কোনো ক্লাস দেওয়া হয়নি</div>`;
 
   const paid = isPaid(s.id, currentMonth());
   $("sInfo").innerHTML = `
     <table>
       <tr><th>নাম</th><td>${esc(s.name)}</td></tr>
+      <tr><th>বাবার নাম</th><td>${esc(s.father || "—")}</td></tr>
       <tr><th>User ID</th><td>${esc(s.username)}</td></tr>
+      <tr><th>ফোন</th><td>${esc(s.phone || "—")}</td></tr>
+      <tr><th>অভিভাবকের ফোন</th><td>${esc(s.guardian || "—")}</td></tr>
+      <tr><th>ইমেল</th><td>${esc(s.email || "—")}</td></tr>
+      <tr><th>লিঙ্গ</th><td>${esc(s.gender || "—")}</td></tr>
+      <tr><th>জন্মতারিখ</th><td>${esc(s.dob || "—")}</td></tr>
+      <tr><th>ক্লাস / মাধ্যম</th><td>${esc(s.className || "—")} / ${esc(s.medium || "—")}</td></tr>
       <tr><th>ব্যাচ</th><td>${esc(batchName(s.batchId))}</td></tr>
       <tr><th>মাসিক ফি</th><td>₹${b ? b.fee : 0}</td></tr>
       <tr><th>এই মাসের ফি</th><td><span class="tag ${paid ? "paid" : "due"}">${paid ? "পরিশোধিত" : "বকেয়া"}</span></td></tr>
@@ -714,16 +1068,20 @@ function renderStudentView() {
 function fillSelects() {
   const opts = db.batches.map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join("");
   document.querySelectorAll('select[name="batchId"]').forEach(s => { const v = s.value; s.innerHTML = opts || '<option value="">আগে ব্যাচ যোগ করুন</option>'; s.value = v; });
-  ["studentFilter", "feeBatchFilter", "classBatchFilter"].forEach(id => {
+  ["studentFilter", "feeBatchFilter", "classBatchFilter", "resultBatchFilter"].forEach(id => {
     const el = $(id); const v = el.value;
     el.innerHTML = `<option value="">সব ব্যাচ</option>` + opts; el.value = v;
   });
+  const classNames = [...new Set([...db.batches.map(b => b.className), ...db.students.map(s => s.className)].filter(Boolean))];
+  const classFilter = $("resultClassFilter"), previousClass = classFilter.value;
+  classFilter.innerHTML = `<option value="">সব ক্লাস</option>` + classNames.map(name => `<option value="${esc(name)}">${esc(name)}</option>`).join("");
+  classFilter.value = previousClass;
 }
 function renderAll() {
   if (!profile) return;
   fillSelects();
   if (profile.role === "admin") {
-    renderDashboard(); renderBatches(); renderStudents(); renderFees(); renderClasses();
+    renderDashboard(); renderBatches(); renderStudents(); renderAdmissions(); renderFees(); renderClasses(); renderResults();
   } else {
     renderStudentView();
   }
