@@ -151,6 +151,7 @@
       <div class="row-actions">
         <a class="btn" id="admissionFormLink" href="?admission=1" target="_blank" rel="noopener noreferrer">ভর্তি ফর্ম খুলুন</a>
         <button class="btn grey" type="button" id="copyAdmissionFormLink">লিংক কপি করুন</button>
+        <button class="btn green" type="button" id="shareAdmissionFormLink">শেয়ার করুন</button>
       </div>
       <p class="muted">এই লিংকটি শিক্ষার্থীদের WhatsApp বা অন্য মাধ্যমে পাঠান।</p>
     </div>
@@ -599,8 +600,18 @@ function showTab(name) {
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
 $('copyAdmissionFormLink').onclick = async () => {
   const link = $('admissionFormLink').href;
-  try { await navigator.clipboard.writeText(link); alert("Google Form-এর লিংক কপি হয়েছে।"); }
+  try { await navigator.clipboard.writeText(link); alert("ভর্তি ফর্মের লিংক কপি হয়েছে।"); }
   catch { prompt("এই লিংকটি কপি করুন:", link); }
+};
+$('shareAdmissionFormLink').onclick = async () => {
+  const link = $('admissionFormLink').href;
+  const shareData = { title: "Chemistry-Tutorial ভর্তি ফর্ম", text: "অনলাইন ভর্তি ফর্মটি পূরণ করুন:", url: link };
+  try {
+    if (navigator.share) { await navigator.share(shareData); }
+    else { await navigator.clipboard.writeText(link); alert("শেয়ার সুবিধা নেই, লিংক কপি হয়েছে।"); }
+  } catch (err) {
+    if (err.name !== "AbortError") alert("লিংক শেয়ার করা যায়নি।");
+  }
 };
 
 function resetForm(form, titleId, title) { form.reset(); if (form === $("studentForm")) { form.username.readOnly=false; form.password.required=true; } form.elements.namedItem("id").value = ""; $(titleId).textContent = title; }
