@@ -9,6 +9,10 @@
       ".firebaserc",
       "firestore.rules",
       "README.txt",
+      ".git/**",
+      ".agents/**",
+      ".codex/**",
+      "firebase-debug.log",
       "**/.*",
       "**/node_modules/**"
     ]
