@@ -520,7 +520,7 @@ const isPublicAdmissionRoute = () => new URLSearchParams(location.search).get("a
 
 $("publicAdmissionForm").onsubmit = async e => {
   e.preventDefault();
-  const f = new FormData(e.currentTarget), message = $("publicAdmissionMessage");
+  const form = e.currentTarget, f = new FormData(form), message = $("publicAdmissionMessage");
   message.textContent = "Submitting...";
   try {
     await setDoc(doc(fs, "admissionRequests", uid()), {
@@ -528,7 +528,7 @@ $("publicAdmissionForm").onsubmit = async e => {
       email: f.get("email").trim(), gender: f.get("gender"), dob: f.get("dob"), className: f.get("className"), medium: f.get("medium"),
       address: f.get("address").trim(), status: "pending", submittedOn: new Date().toISOString(), source: "app-form"
     });
-    e.currentTarget.reset();
+    form.reset();
     message.style.color = "#1b5e20"; message.textContent = "Your application has been submitted. The Admin will contact you after verification.";
   } catch (err) {
     message.style.color = "#c62828"; message.textContent = "Application could not be submitted. Please try again later.";
