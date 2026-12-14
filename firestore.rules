@@ -10,6 +10,11 @@ service cloud.firestore {
   match /batches/{bid} { allow get: if isStudent() && myBatch() == bid; }
   match /classes/{cid} { allow read: if isStudent() && resource.data.batchId == myBatch(); }
   match /payments/{pid} { allow read: if isStudent() && resource.data.studentId == request.auth.uid; }
+  match /results/{resultId} {
+   allow read: if isStudent()
+     && resource.data.studentId == request.auth.uid
+     && resource.data.published == true;
+  }
   match /admissionRequests/{requestId} {
    allow create: if request.auth == null
      && request.resource.data.status == 'pending'
