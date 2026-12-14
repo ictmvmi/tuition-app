@@ -404,6 +404,15 @@
   </section>
   <section id="tab-s-info" class="hidden">
     <div class="panel"><h2>My Profile</h2><div id="sInfo"></div></div>
+    <div class="panel" style="max-width:520px">
+      <h2>Change My Password</h2>
+      <form id="studentPasswordForm" class="grid">
+        <label>New Password<input name="password" type="password" minlength="6" required autocomplete="new-password"></label>
+        <label>Confirm New Password<input name="confirmPassword" type="password" minlength="6" required autocomplete="new-password"></label>
+        <div class="row-actions"><button class="btn" type="submit">Change Password</button></div>
+      </form>
+      <div class="err" id="studentPasswordMessage"></div>
+    </div>
   </section>
 
   </main>
@@ -1124,6 +1133,19 @@ $("downloadResults").onclick = () => resultSheetDownload(resultRows().map(r => {
   const s = db.students.find(x => x.id === r.studentId);
   return { "Student Name": s?.name || "", "User ID": s?.username || "", "Batch": batchName(r.batchId), "Class": r.className || "", "Exam": r.exam, "Subject": r.subject, "Full Marks": r.fullMarks, "Marks": r.marks, "Grade": r.grade || "", "Remarks": r.remarks || "" };
 }), "student-results.xlsx");
+
+$("studentPasswordForm").onsubmit = async e => {
+  e.preventDefault();
+  const form = e.currentTarget, message = $("studentPasswordMessage");
+  if (form.password.value !== form.confirmPassword.value) { message.style.color = "#c62828"; message.textContent = "Passwords do not match."; return; }
+  try {
+    await updatePassword(auth.currentUser, form.password.value);
+    form.reset(); message.style.color = "#1b5e20"; message.textContent = "Your password has been changed successfully.";
+  } catch (err) {
+    message.style.color = "#c62828";
+    message.textContent = "Password could not be changed. Sign out, sign in again, and retry. " + errMsg(err);
+  }
+};
 
 // ===== Admin password =====
 $("adminPassForm").onsubmit = async e => {
