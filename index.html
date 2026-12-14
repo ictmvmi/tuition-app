@@ -73,12 +73,17 @@
   <div class="login-box">
     <h2>📚 Chemistry-Tutorial</h2>
     <div class="brand-contact">Phone: <a href="tel:+918641092975">86410 92975</a><br>Memari, Purba Bardhaman, PIN-713146</div>
-    <div class="muted">Sign in using your User ID and password</div>
+    <div class="muted">Sign in using your Gmail address and password</div>
     <form id="loginForm">
-      <label>Email / User ID<input name="username" required autocomplete="username"></label>
+      <label>Gmail Address<input name="username" required autocomplete="username" placeholder="student@gmail.com"></label>
       <label>Password<input type="password" name="password" required autocomplete="current-password"></label>
       <div class="err" id="loginErr"></div>
-      <button class="btn" type="submit">Sign in</button>
+      <div class="row-actions"><button class="btn" type="submit">Sign in</button><button class="btn grey" type="button" id="showPasswordReset">Forgot password?</button></div>
+    </form>
+    <form id="passwordResetForm" class="hidden" style="margin-top:12px">
+      <label>Gmail Address<input name="email" type="email" required autocomplete="email" placeholder="student@gmail.com"></label>
+      <div class="err" id="passwordResetMessage"></div>
+      <div class="row-actions"><button class="btn" type="submit">Send Reset Link</button><button class="btn grey" type="button" id="hidePasswordReset">Back to Sign in</button></div>
     </form>
   </div>
 </div>
@@ -211,7 +216,7 @@
         <label>Father's Name<input name="father"></label>
         <label>Phone<input name="phone"></label>
         <label>Guardian's Phone<input name="guardian"></label>
-        <label>Email<input name="email" type="email"></label>
+        <label>Gmail Address<input name="email" type="email" required></label>
         <label>Gender
           <select name="gender"><option value="">Select</option><option value="Male">Male</option><option value="Female">Female</option></select>
         </label>
@@ -407,7 +412,7 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, createUserWithEmailAndPassword, updatePassword }
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, createUserWithEmailAndPassword, updatePassword, sendPasswordResetEmail, updateEmail }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { getFirestore, collection, doc, getDoc, setDoc, deleteDoc, onSnapshot, writeBatch, query, where }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -511,9 +516,19 @@ $("loginForm").onsubmit = async e => {
   e.preventDefault();
   $("loginErr").textContent = "";
   try {
-    await signInWithEmailAndPassword(auth, emailFor(e.target.username.value.trim()), e.target.password.value);
+    await signInWithEmailAndPassword(auth, emailFor(e.target.username.value.trim().toLowerCase()), e.target.password.value);
     e.target.reset();
   } catch (err) { $("loginErr").textContent = errMsg(err); }
+};
+$("showPasswordReset").onclick = () => { $("loginForm").classList.add("hidden"); $("passwordResetForm").classList.remove("hidden"); };
+$("hidePasswordReset").onclick = () => { $("passwordResetForm").classList.add("hidden"); $("loginForm").classList.remove("hidden"); };
+$("passwordResetForm").onsubmit = async e => {
+  e.preventDefault();
+  const form = e.currentTarget, message = $("passwordResetMessage"), email = form.email.value.trim().toLowerCase();
+  message.style.color = ""; message.textContent = "Sending reset link...";
+  try { await sendPasswordResetEmail(auth, email); } catch (_) { /* Keep the response generic so email addresses are not exposed. */ }
+  message.style.color = "#1b5e20";
+  message.textContent = "If this Gmail address is registered, a password reset link has been sent. Please check Inbox and Spam.";
 };
 $("logoutBtn").onclick = () => signOut(auth);
 const isPublicAdmissionRoute = () => new URLSearchParams(location.search).get("admission") === "1";
@@ -745,7 +760,9 @@ studentForm.onsubmit = async e => {
       await w.commit();
     } else {
       // New student: create Firebase Auth account without signing the admin out.
-      const cred = await createUserWithEmailAndPassword(secondaryAuth, emailFor(username), f.get("password"));
+      const authEmail = info.email.trim().toLowerCase();
+      if (!authEmail) { alert("A Gmail address is required for student login and password reset."); return; }
+      const cred = await createUserWithEmailAndPassword(secondaryAuth, authEmail, f.get("password"));
       const sid = cred.user.uid;
       const w = writeBatch(fs);
       w.set(doc(fs, "students", sid), info);
@@ -819,9 +836,9 @@ function renderAdmissions() {
       <td>${pending ? `<button class="btn small green" onclick="approveAdmission('${a.id}')">Approve</button>` : `<span class="muted">${esc(a.username || "")}</span>`}</td></tr>`;
   }).join("") || `<tr><td colspan="6" class="muted">No applications yet</td></tr>`;
 }
-function showCredentials(name, username, password) {
-  latestCredentials = { name, username, password };
-  $("credentialText").innerHTML = `<b>${esc(name)}</b><br>User ID: <code>${esc(username)}</code><br>Password: <code>${esc(password)}</code>`;
+function showCredentials(name, username, password, authEmail = "") {
+  latestCredentials = { name, username, password, authEmail };
+  $("credentialText").innerHTML = `<b>${esc(name)}</b><br>Gmail: <code>${esc(authEmail)}</code><br>User ID: <code>${esc(username)}</code><br>Password: <code>${esc(password)}</code>`;
   $("generatedCredentials").classList.remove("hidden");
 }
 window.approveAdmission = async id => {
@@ -831,7 +848,9 @@ window.approveAdmission = async id => {
   if (!batchId) { alert("Select a batch first."); return; }
   const username = makeUsername(application.phone), password = makePassword();
   try {
-    const cred = await createUserWithEmailAndPassword(secondaryAuth, emailFor(username), password);
+    const authEmail = String(application.email || "").trim().toLowerCase();
+    if (!authEmail) { alert("A Gmail address is required to approve this application."); return; }
+    const cred = await createUserWithEmailAndPassword(secondaryAuth, authEmail, password);
     const sid = cred.user.uid;
     const student = { name: application.name || "", father: application.father || "", phone: application.phone || "", guardian: application.guardian || "", email: application.email || "", gender: application.gender || "", dob: application.dob || "", className: application.className || "", medium: application.medium || "", address: application.address || "", batchId, joined: todayISO(), username };
     const writer = writeBatch(fs);
@@ -840,7 +859,7 @@ window.approveAdmission = async id => {
     writer.set(doc(fs, "admissionRequests", id), { status: "approved", studentId: sid, batchId, username, approvedOn: todayISO() }, { merge: true });
     await writer.commit();
     await signOut(secondaryAuth);
-    showCredentials(student.name, username, password);
+    showCredentials(student.name, username, password, authEmail);
   } catch (err) {
     try { await signOut(secondaryAuth); } catch {}
     alert("Could not create account: " + errMsg(err));
@@ -848,7 +867,7 @@ window.approveAdmission = async id => {
 };
 $("copyCredentials").onclick = async () => {
   if (!latestCredentials) return;
-  const text = `Chemistry-Tutorial Login Details\nName: ${latestCredentials.name}\nUser ID: ${latestCredentials.username}\nPassword: ${latestCredentials.password}`;
+  const text = `Chemistry-Tutorial Login Details\nName: ${latestCredentials.name}\nGmail: ${latestCredentials.authEmail || ""}\nUser ID: ${latestCredentials.username}\nPassword: ${latestCredentials.password}`;
   try { await navigator.clipboard.writeText(text); alert("Login details copied."); } catch { prompt("Copy these details:", text); }
 };
 
@@ -1134,6 +1153,19 @@ function renderDashboard() {
 }
 
 // ===== Student view =====
+window.linkPersonalGmail = async () => {
+  const student = db.students.find(x => x.id === profile?.studentId);
+  const gmail = String(student?.email || "").trim().toLowerCase();
+  if (!gmail) { alert("Ask the administrator to add your Gmail address to your profile first."); return; }
+  if (!confirm(`Use ${gmail} for login and password reset?`)) return;
+  try {
+    await updateEmail(auth.currentUser, gmail);
+    alert("Your login email has been updated. From now on, sign in with your Gmail address and use Forgot password? when needed.");
+    renderStudentView();
+  } catch (err) {
+    alert("Could not update the login email. Sign out, sign in again, and try immediately. " + errMsg(err));
+  }
+};
 function renderStudentView() {
   if (!profile || !profile.studentId) return;
   const s = db.students.find(x => x.id === profile.studentId);
@@ -1158,7 +1190,9 @@ function renderStudentView() {
   $("sResults").innerHTML = publishedResults.length ? `<table><thead><tr><th>Exam</th><th>Subject</th><th>Marks</th><th>Grade</th><th>Rank</th><th>Remarks</th></tr></thead><tbody>${publishedResults.map(r => `<tr><td>${esc(r.exam)}</td><td>${esc(r.subject)}</td><td><b>${Number(r.marks)} / ${Number(r.fullMarks)}</b></td><td>${esc(r.grade || "—")}</td><td><b>${r.rank ? `#${Number(r.rank)}` : "—"}</b></td><td>${esc(r.remarks || "—")}</td></tr>`).join("")}</tbody></table>` : `<div class="muted">No results have been published yet.</div>`;
 
   const paid = isPaid(s.id, currentMonth());
-  $("sInfo").innerHTML = `
+  const gmail = String(s.email || "").trim().toLowerCase();
+  const needsGmailLink = gmail && auth.currentUser?.email?.toLowerCase() !== gmail;
+  $("sInfo").innerHTML = `${needsGmailLink ? `<div class="panel" style="margin:0 0 12px"><b>Use Gmail for Password Reset</b><div class="muted" style="margin:6px 0">Your current account uses the old User ID. Connect ${esc(gmail)} once, then you can sign in with Gmail and reset your own password.</div><button class="btn" type="button" onclick="linkPersonalGmail()">Use My Gmail for Login</button></div>` : ""}
     <table>
       <tr><th>Name</th><td>${esc(s.name)}</td></tr>
       <tr><th>Father's Name</th><td>${esc(s.father || "—")}</td></tr>
