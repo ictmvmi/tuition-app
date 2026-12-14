@@ -256,7 +256,7 @@
   <section id="tab-a-admissions" class="hidden">
     <div class="panel">
       <h2>New Admission Applications</h2>
-      <p class="muted">New applications remain Pending here. Select a batch and approve to create the student's ID and temporary password.</p>
+      <p class="muted">New applications remain Pending here. Select a batch and approve to create the student's ID and temporary password, or reject an application when it is not accepted.</p>
       <div id="generatedCredentials" class="hidden" style="border:1px solid #b8dfbf;background:#effaf0;border-radius:8px;padding:12px;margin-bottom:12px">
         <b>New Student Login Details</b>
         <div id="credentialText" style="margin:8px 0"></div>
@@ -836,13 +836,16 @@ function renderAdmissions() {
   const batches = db.batches.map(b => `<option value="${b.id}">${esc(b.name)}${b.className ? ` (${esc(b.className)})` : ""}</option>`).join("");
   const list = db.admissions.slice().sort((a, b) => String(b.submittedOn || "").localeCompare(String(a.submittedOn || "")));
   $("admissionTable").innerHTML = list.map(a => {
-    const pending = a.status !== "approved";
+    const pending = a.status !== "approved" && a.status !== "rejected";
+    const rejected = a.status === "rejected";
+    const statusText = rejected ? "Rejected" : pending ? "Pending" : "Approved";
+    const statusClass = rejected || pending ? "due" : "paid";
     return `<tr><td><b>${esc(a.name || "—")}</b><div class="muted">${esc(a.father || "")}</div></td>
       <td>${esc(a.phone || "—")}<div class="muted">${esc(a.email || "")}</div></td>
       <td>${esc(a.className || "—")} · ${esc(a.medium || "—")}</td>
       <td>${pending ? `<select id="admissionBatch_${a.id}"><option value="">Select batch</option>${batches}</select>` : esc(batchName(a.batchId))}</td>
-      <td><span class="tag ${pending ? "due" : "paid"}">${pending ? "Pending" : "Approved"}</span></td>
-      <td>${pending ? `<button class="btn small green" onclick="approveAdmission('${a.id}')">Approve</button>` : `<span class="muted">${esc(a.username || "")}</span>`}</td></tr>`;
+      <td><span class="tag ${statusClass}">${statusText}</span></td>
+      <td>${pending ? `<div class="row-actions"><button class="btn small green" onclick="approveAdmission('${a.id}')">Approve</button><button class="btn small red" onclick="rejectAdmission('${a.id}')">Reject</button></div>` : rejected ? `<button class="btn small grey" onclick="reopenAdmission('${a.id}')">Re-open</button>` : `<span class="muted">${esc(a.username || "")}</span>`}</td></tr>`;
   }).join("") || `<tr><td colspan="6" class="muted">No applications yet</td></tr>`;
 }
 function showCredentials(name, username, password, authEmail = "") {
@@ -873,6 +876,21 @@ window.approveAdmission = async id => {
     try { await signOut(secondaryAuth); } catch {}
     alert("Could not create account: " + errMsg(err));
   }
+};
+window.rejectAdmission = async id => {
+  const application = db.admissions.find(a => a.id === id);
+  if (!application || application.status !== "pending") return;
+  if (!confirm(`Reject the application from ${application.name || "this student"}?`)) return;
+  try {
+    await setDoc(doc(fs, "admissionRequests", id), { status: "rejected", rejectedOn: todayISO() }, { merge: true });
+  } catch (err) { alert("Application could not be rejected: " + errMsg(err)); }
+};
+window.reopenAdmission = async id => {
+  const application = db.admissions.find(a => a.id === id);
+  if (!application || application.status !== "rejected") return;
+  try {
+    await setDoc(doc(fs, "admissionRequests", id), { status: "pending", reopenedOn: todayISO() }, { merge: true });
+  } catch (err) { alert("Application could not be re-opened: " + errMsg(err)); }
 };
 $("copyCredentials").onclick = async () => {
   if (!latestCredentials) return;
