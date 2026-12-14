@@ -378,7 +378,7 @@
         <button class="btn" id="downloadResults">Download Excel</button>
       </div>
       <table>
-        <thead><tr><th>Student</th><th>Batch / Class</th><th>Exam</th><th>Subject</th><th>Marks</th><th>Grade</th><th>Rank</th><th>Status</th><th>Remarks</th></tr></thead>
+        <thead><tr><th>Student</th><th>Batch / Class</th><th>Exam</th><th>Subject</th><th>Marks</th><th>Grade</th><th>Rank</th><th>Status</th><th>Remarks</th><th>Actions</th></tr></thead>
         <tbody id="resultTable"></tbody>
       </table>
     </div>
@@ -858,6 +858,7 @@ window.approveAdmission = async id => {
   const batchId = $("admissionBatch_" + id)?.value;
   if (!application || application.status === "approved") return;
   if (!batchId) { alert("Select a batch first."); return; }
+  if (!confirm(`Approve the application from ${application.name || "this student"}? A student account will be created.`)) return;
   const username = makeUsername(application.phone), password = makePassword();
   try {
     const authEmail = String(application.email || "").trim().toLowerCase();
@@ -888,6 +889,7 @@ window.rejectAdmission = async id => {
 window.reopenAdmission = async id => {
   const application = db.admissions.find(a => a.id === id);
   if (!application || application.status !== "rejected") return;
+  if (!confirm(`Re-open the application from ${application.name || "this student"}?`)) return;
   try {
     await setDoc(doc(fs, "admissionRequests", id), { status: "pending", reopenedOn: todayISO() }, { merge: true });
   } catch (err) { alert("Application could not be re-opened: " + errMsg(err)); }
@@ -1028,8 +1030,8 @@ function resultRows() {
 function renderResults() {
   $("resultTable").innerHTML = resultRows().map(r => {
     const s = db.students.find(x => x.id === r.studentId);
-    return `<tr><td><b>${esc(s?.name || "Unknown Student")}</b><div class="muted">${esc(s?.username || "")}</div></td><td>${esc(batchName(r.batchId))}<div class="muted">${esc(r.className || "—")}</div></td><td>${esc(r.exam)}</td><td>${esc(r.subject)}</td><td>${Number(r.marks)} / ${Number(r.fullMarks)}</td><td>${esc(r.grade || "—")}</td><td>${r.rank ? `#${Number(r.rank)}` : "—"}</td><td><span class="tag ${r.published ? "paid" : "due"}">${r.published ? "Published" : "Draft"}</span></td><td>${esc(r.remarks || "—")}</td></tr>`;
-  }).join("") || `<tr><td colspan="9" class="muted">No results found</td></tr>`;
+    return `<tr><td><b>${esc(s?.name || "Unknown Student")}</b><div class="muted">${esc(s?.username || "")}</div></td><td>${esc(batchName(r.batchId))}<div class="muted">${esc(r.className || "—")}</div></td><td>${esc(r.exam)}</td><td>${esc(r.subject)}</td><td>${Number(r.marks)} / ${Number(r.fullMarks)}</td><td>${esc(r.grade || "—")}</td><td>${r.rank ? `#${Number(r.rank)}` : "—"}</td><td><span class="tag ${r.published ? "paid" : "due"}">${r.published ? "Published" : "Draft"}</span></td><td>${esc(r.remarks || "—")}</td><td class="row-actions"><button class="btn small" onclick="editResult('${r.id}')">Edit</button><button class="btn small red" onclick="deleteResult('${r.id}')">Delete</button></td></tr>`;
+  }).join("") || `<tr><td colspan="10" class="muted">No results found</td></tr>`;
 }
 function gradeFor(marks, fullMarks) {
   const p = (Number(marks) / Number(fullMarks)) * 100;
@@ -1062,6 +1064,41 @@ function renderBulkMarks() {
   $("bulkExamStatus").innerHTML = `<b>${esc(activeExam.exam)}</b> · ${esc(activeExam.subject)} · ${activeExam.fullMarks} marks — <span class="tag ${activeExam.published ? "paid" : "due"}">${activeExam.published ? "Published" : "Draft"}</span>`;
   panel.classList.remove("hidden");
 }
+window.editResult = id => {
+  const result = db.results.find(r => r.id === id);
+  if (!result) return;
+  if (!confirm(`Open ${result.exam} / ${result.subject} for editing? You can update all students' marks for this exam.`)) return;
+  const batch = db.batches.find(b => b.id === result.batchId);
+  activeExam = {
+    id: result.examId || examIdFor(result.batchId, result.exam, result.subject), batchId: result.batchId,
+    className: result.className || batch?.className || "", exam: result.exam, subject: result.subject,
+    fullMarks: Number(result.fullMarks), published: !!result.published
+  };
+  const form = $("bulkExamForm");
+  form.batchId.value = activeExam.batchId; form.exam.value = activeExam.exam;
+  form.subject.value = activeExam.subject; form.fullMarks.value = activeExam.fullMarks;
+  renderBulkMarks();
+  $("tab-a-results").scrollIntoView({ behavior: "smooth", block: "start" });
+};
+window.deleteResult = async id => {
+  const result = db.results.find(r => r.id === id);
+  if (!result) return;
+  if (!confirm(`Delete ${result.exam} / ${result.subject} result for this student? This cannot be undone.`)) return;
+  try {
+    await deleteDoc(doc(fs, "results", id));
+    if (result.published) {
+      const sameExam = db.results.filter(r => r.id !== id && r.published &&
+        (result.examId ? r.examId === result.examId : (!r.examId && r.batchId === result.batchId && r.exam === result.exam && r.subject === result.subject)))
+        .sort((a,b) => Number(b.marks) - Number(a.marks));
+      for (let i = 0; i < sameExam.length; i += 450) {
+        const writer = writeBatch(fs);
+        sameExam.slice(i, i + 450).forEach((row, index) => writer.set(doc(fs, "results", row.id), { rank: i + index + 1, updatedOn: todayISO() }, { merge: true }));
+        await writer.commit();
+      }
+    }
+    alert("Result deleted.");
+  } catch (err) { alert("Result could not be deleted: " + errMsg(err)); }
+};
 async function loadBulkExam(event) {
   event.preventDefault();
   const f = event.currentTarget, batch = db.batches.find(b => b.id === f.batchId.value);
